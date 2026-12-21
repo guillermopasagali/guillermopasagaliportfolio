@@ -1,0 +1,2579 @@
+<!--
+====================================================================
+  GUILLERMO PASAGALI — PORTFOLIO SITE
+  A guide to this file, so you can edit it yourself.
+====================================================================
+
+  HOW THE FILE IS ORGANIZED
+  There are three parts, in this order:
+    1. <style> ....... all the visual design (colors, fonts, spacing, layout)
+    2. <body> ........ the actual page content (name, nav, lists, text)
+    3. <script> ...... the behavior (page switching, hover preview,
+                        the project galleries, prev/next, dark mode)
+
+  QUICK INDEX — search for these exact comments to jump to a section:
+
+  IN <style>:
+    "Name / logo"           → your name's look, size, and position
+    "Nav"                   → the Work / Photography / About menu
+    "Theme toggle"          → the Dark/Light button, bottom-left
+    "Layout row"            → the 12-column grid (name+nav | images | text)
+    "Project / photo list"  → how titles + years look in the lists
+    "About"                 → the About page text
+    "Project detail text"   → project title, description, prev/next arrows
+                              (they sit in the row under the hero image)
+    "Hover preview"         → the big image that appears when you hover a
+                              list item on the Work/Photography pages
+    "Project page layout"   → an individual project's page: wide hero image,
+                              title/text row, then a 2-column image grid
+    "Responsive"            → everything that changes on phones (≤760px)
+
+  IN <body>:
+    Look for <section id="work">, id="photography", id="about" — one section
+    per page, only one visible at a time. Project pages are different: they
+    live in <div id="gallery"> (hero image, title/text, image grid).
+
+  IN <script>:
+    "Dark / light mode"     → how the toggle works
+    "Hover preview"         → hover logic for the lists
+    "Project detail pages"  → projectsData — THIS IS WHERE YOU EDIT
+                              every project's title, text, and images
+    "Prev / next project"   → the arrow navigation on project pages
+
+  THE MOST COMMON EDITS
+
+  • Change a project's title/text/images
+    → find projectsData in <script>, look for "HOW TO EDIT" just above it.
+
+  • Add a brand-new project
+    → 1. Add an <li data-project="yourid" data-image="..." data-color="...">
+         inside the right <ul class="list"> (Work or Photography) in <body>.
+      2. Add a matching entry to projectsData with that same id.
+
+  • Change colors
+    → edit the :root{ } block at the very top of <style> (--paper is the
+      background, --ink is the main text color).
+
+  • Change fonts
+    → search for 'big-caslon-fb' — it's used everywhere. Replacing it in
+      one place and not others will make the type inconsistent, so use
+      find-and-replace across the whole file.
+
+  • Change the grid proportions (currently name/nav = 2 columns,
+    images = 7 columns, text = 3 columns, out of 12 total)
+    → edit --col in :root{ }, and the "7 *" / "3 *" / "2 *" multipliers
+      used throughout (search for "var(--col)").
+
+  Everything below still has its own comments closer to the code —
+  this is just the map.
+====================================================================
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guillermo Pasagali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://use.typekit.net/owh5ojc.css">
+<style>
+  /* ====================================================================
+     GLOBAL SETTINGS — everything on the page pulls its colors, spacing
+     and grid math from these variables (var(--name)). Change a value
+     here and it updates everywhere it's used automatically.
+     ==================================================================== */
+  :root{
+    --paper: #FFFFFF;      /* page background color (light mode) — soft off-white, mirrors dark mode (#121212 is not pure black either) */
+    --ink: #000000;        /* main text/name/nav color (light mode) */
+    --ink-soft: #000000;   /* secondary/muted text color (light mode) */
+    --line: #000000;       /* color used for thin borders/underlines (light mode) */
+    --ease: cubic-bezier(0.65, 0, 0.35, 1); /* the "feel" of every animation on the site */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* soft landing — used by the fade-up reveal */
+    --hover: #FF0800;      /* the color text turns on hover */
+    --hover-small: #FF0800; /* same red, used on the small labels (Year, Discipline, Brief…) */
+
+    --margin: 56px;  /* outer page margin — distance from the edge of the
+                         screen to your name, the nav, and the toggle */
+    --gutter: 32px;  /* space between the columns (name/nav | images | text),
+                         and between stacked images in a project gallery */
+
+    /* --- The 12-column grid ---
+       The page is split into 12 equal columns, each --col wide.
+       Right now: name/nav = first 2 columns, images = next 7,
+       text = last 3. To change those proportions, find the CSS rules
+       that multiply --col (search for "var(--col)") and change the
+       numbers there — e.g. change "7 * var(--col)" to "6 * var(--col)"
+       to make the image column narrower. */
+    --col: 8.3333vw; /* 100vw / 12 — one column's width */
+
+    --square-size: calc(100vh - 2 * var(--margin)); /* the size of the big
+      square hover-preview image on the Work/Photography lists — its top lines
+      up with your name, its bottom lines up with the dark/light toggle */
+
+    --text-gap: 14px; /* space above AND below each text row on a project
+      page (brief, process/result) — always the same on both sides */
+
+    --grid-gap: 16px; /* HORIZONTAL space between the two columns of images
+      (and of text) on a project page */
+
+    --row-gap: 8px;   /* VERTICAL space between rows of images on a project
+      page (under the hero, between grid rows) */
+  }
+
+  /* Dark mode — same variable names, different values. Everything using
+     var(--paper)/var(--ink)/etc. above switches automatically when the
+     <html> tag gets data-theme="dark" (done by the toggle button's JS). */
+  html[data-theme="dark"]{
+    --paper: #000000;
+    --ink: #FFFFFF;
+    --ink-soft: #FFFFFF;
+    --line: #FFFFFF;
+    --hover: #FF0800;      /* same red in dark mode (4.7:1 on #121212) */
+    --hover-small: #FF5A4F; /* lighter red for small text on black — about 7:1 contrast, still reads as the same red */
+  }
+
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body{
+    text-align: left; /* all text is flush left, never justified */
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'big-caslon-fb', 'Helvetica', Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    height: 100%;
+    overflow: hidden;
+    /* Reserves the scrollbar's width at all times, even on pages that
+       don't scroll. Without this, "vw" units (used throughout for the
+       12-column grid) measure a slightly wider viewport on locked pages
+       (Work/Photography/About, no scrollbar) than on a project page
+       with a visible scrollbar — causing the hover-preview image and
+       the project's own image to land a few pixels apart. This keeps
+       the measurement identical on every page. */
+    scrollbar-gutter: stable;
+    transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+  }
+
+  html.scrollable, html.scrollable body{
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .page{
+    position: relative;
+    min-height: 100vh;
+  }
+
+  /* ---------- Name / logo (pinned to the viewport, never scrolls) ----------
+     "position: fixed" means it stays put on screen even while the page
+     scrolls — that's what makes it always visible.
+     TO MOVE IT: change "top" and "left" below (left uses --margin, the
+     same outer-page-margin value used elsewhere — give it its own pixel
+     value instead if you want it independent of that).
+     TO RESIZE IT: change the two numbers inside clamp(min, preferred, max)
+     — this is the LARGE landing-page size. Once you click into a page it
+     shrinks to .site-name.compact's clamp() below instead. */
+  .site-name{
+    position: fixed;
+    top: 56px;
+    left: var(--margin);
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 400;
+    line-height: 0.85;
+    letter-spacing: -0.01em;
+    font-size: clamp(58px, 10.5vw, 185px);
+    transition: font-size 0.75s var(--ease), line-height 0.75s var(--ease), color 0.35s var(--ease);
+    cursor: default; /* big landing name: changes color on hover but isn't clickable */
+    z-index: 3;
+  }
+
+  /* Only the small name (inside Work / Photography / About / a project)
+     looks and acts clickable: hand cursor, and clicking it takes you back
+     to the big landing screen. */
+  .site-name.compact{
+    cursor: pointer;
+  }
+
+  /* The small size shown once you've clicked into Work/Photography/About/
+     a project. Clicking your name again zooms it back to the big size
+     above — that swap is done by JS toggling this .compact class. */
+  .site-name.compact{
+    font-size: clamp(21px, 2.4vw, 32px);
+    line-height: 1.12;
+  }
+
+
+  .site-name span{ display: block; }
+
+  /* ---------- Nav (pinned to the viewport, never scrolls) ----------
+     TO MOVE IT: change "top" (currently roughly mid-screen) and "left".
+     TO RESTYLE THE LINKS THEMSELVES (Work / Photography / About), see
+     ".nav button" just below — font, size, color, hover color all live there. */
+  .nav{
+    position: fixed;
+    top: max(360px, 46vh);
+    left: var(--margin);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 3;
+  }
+
+  .nav button{
+    all: unset;
+    cursor: pointer;
+    font-family: 'big-caslon-fb', 'Helvetica', Georgia, serif;
+    font-weight: 400;
+    font-size: 19px;
+    color: var(--ink);
+    width: fit-content;
+    position: relative;
+    transition: font-size 0.3s var(--ease), color 0.35s var(--ease);
+  }
+
+  /* Grows the active item, same idea as the name shrinking/growing.
+     font-size scales with viewport width (vw) so it grows in proportion
+     to the image column, which also scales with vw — keeping the same
+     safe gap at any screen size. max-width is a hard stop: even in an
+     extreme case it physically cannot reach the image box — at this
+     size a long word like "Photography" wraps onto a second line
+     instead, rather than overlapping or getting truncated. */
+  .nav button.active{
+    font-weight: 400;
+    color: var(--hover); /* the clicked item stays in the hover color */
+    display: inline-block;
+    font-size: clamp(19px, 4.4vw, 64px);
+    line-height: 1.05;
+    max-width: calc(2 * var(--col) + var(--gutter) - var(--margin) - 12px);
+    /* If "Photography" doesn't fit, it breaks as Photo / graphy (at the
+       <wbr> in the button's HTML, no hyphen shown) instead of cutting
+       wherever the line happens to run out. */
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  /* Only Photography: when it wraps into "Photo / graphy", its two lines
+     sit closer together. The padding keeps its own height the same when
+     it fits on one line; margin-bottom is the gap before "About". */
+  .nav button[data-view="photography"].active{
+    line-height: 0.8;
+    padding-block: 0.125em;
+    margin-bottom: 0.2em; /* extra room so "About" stays clear of the g / p / y below */
+  }
+
+  /* ---------- Theme toggle (bottom-left, aligned with name/nav, never scrolls) ---------- */
+  .theme-toggle,
+  .lang-toggle{
+    all: unset;
+    position: fixed;
+    bottom: var(--margin);
+    left: var(--margin);
+    cursor: pointer;
+    font-family: 'big-caslon-fb', 'Helvetica', Georgia, serif;
+    font-weight: 400;
+    font-size: 19px;
+    color: var(--ink);
+    transition: color 0.35s var(--ease);
+    z-index: 4;
+  }
+
+  /* Language toggle (En / Es): sits right above the Dark / Light toggle. */
+  .lang-toggle{
+    bottom: calc(var(--margin) + 30px);
+  }
+
+  /* ---------- Layout row: image column + text column, flows with the page ----------
+     This is the container that holds everything to the right of your
+     name/nav — the image gallery on one side, the list/about/project
+     text on the other. It's a normal (non-fixed) element, so it scrolls
+     with the page — only the name, nav and toggle stay pinned.
+
+     "padding-left: calc(2 * var(--col) + var(--gutter))" is what reserves
+     empty space on the left so this row's content starts after where the
+     fixed name/nav sit, instead of underneath them.
+
+     TO CHANGE THE COLUMN SPLIT (currently 2 / 7 / 3 out of 12):
+       - the "2" above (name/nav's reserved width)
+       - the "7" in .img-col's width below (image column)
+       - the "3" in .text-col's width below (text column)
+     These three numbers should add up to 12. E.g. to make the image
+     column bigger and text column smaller, change .img-col to "8 *"
+     and .text-col to "2 *". */
+  .layout{
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gutter);
+    padding: 56px var(--margin) 12vh calc(2 * var(--col) + var(--gutter));
+    min-height: 84vh;
+  }
+
+  /* The image column — holds the project gallery (see "Project gallery"
+     further down) and sits directly under the hover-preview overlay. */
+  .img-col{
+    flex: none;
+    width: calc(7 * var(--col) - 2 * var(--gutter));
+    min-width: 0;
+  }
+
+  /* The text column — holds whichever of Work/Photography/About/a
+     project's text is currently active (see .content below). */
+  .text-col{
+    flex: none;
+    width: calc(3 * var(--col) - var(--margin) - var(--gutter));
+    min-width: 0;
+  }
+
+  .content{
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.75s var(--ease);   /* fade OUT: same duration as the name resize */
+  }
+
+  .content.visible{
+    opacity: 1;
+    transition: opacity 1.4s var(--ease) 0.15s;   /* fade IN */
+    pointer-events: auto;
+  }
+
+  .view{ display: none; }
+  .view.active{ display: block; }
+
+  /* Project / photo list — the Work and Photography pages.
+     The actual titles/years text lives in <body> as <li> elements
+     (search for data-project) and the click/hover behavior lives in
+     <script> — this block only controls how it LOOKS.
+     "gap: 3px" is the vertical spacing between rows — this is
+     deliberately kept equal to .nav's own "gap: 6px" further up so
+     the two lists feel consistent; change one, consider the other. */
+  .list{
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .list li{
+    display: flex;
+    justify-content: space-between; /* title on the left, year on the right */
+    align-items: baseline;
+    gap: 24px;
+    cursor: pointer;
+  }
+
+  .list .item-title,
+  .list .item-year{
+    font-size: 19px;
+    font-weight: 400;
+    color: var(--ink);
+    white-space: nowrap;
+    transition: color 0.35s var(--ease);
+  }
+
+  .list .item-title{ white-space: normal; }
+
+  /* About — the About page. The actual paragraph text lives in <body>
+     inside <section id="about"> — edit the words there, sizing/spacing here. */
+  .about-text{
+    font-family: 'big-caslon-fb', 'Helvetica', Georgia, serif;
+    font-size: clamp(25px, 2.9vw, 42px);  /* same size as the opening statement on project pages */
+    line-height: 1.16;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .about-text p{ margin-bottom: 16px; }
+
+  /* The About text sits at the top (level with your name), centered sideways: JS adds .about-mode to .layout
+     while it's open (the narrow text column becomes the whole area right of
+     your name/menu, and the text block sits in the middle of it).
+     TO CENTER THE TEXT ITSELF (not just the block): add "text-align: center;"
+     to .about-view. TO CHANGE HOW WIDE THE BLOCK IS: edit max-width. */
+  .layout.about-mode{
+    align-items: flex-start;   /* text starts at the top, level with your name */
+  }
+  .layout.about-mode .img-col{ display: none; }
+  .layout.about-mode .text-col{ flex: 1 1 auto; width: auto; }
+  .about-view{ max-width: 900px; margin: 0 0 0 auto; }  /* block sits on the right side of the page; text stays flush left inside it */
+  .about-view .about-contact{ margin-top: 36px; }
+
+  .about-contact{
+    margin-top: 28px;
+    font-size: 18px;
+    color: var(--ink-soft);
+  }
+
+  /* The email: always underlined; on hover the text AND its underline
+     turn to --hover (same red as the rest of the site). */
+  .about-contact a{
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid currentColor; /* follows the text color */
+    transition: color 0.35s var(--ease);
+  }
+
+  .about-contact a:hover{ color: var(--hover); }
+
+  /* the CV link sits right under the email */
+  .about-contact.about-cv{ margin-top: 6px; }
+
+  /* Project detail text — the title + description + prev/next arrows
+     shown on an individual project's page. They sit in the row under the
+     hero image: title (+ arrows) in the left column, text in the right
+     one (see ".p-info" in "Project page layout" further down).
+     The actual title/paragraph text for each project lives in <script>
+     inside projectsData — search "HOW TO EDIT" further down to find it. */
+
+  /* Wraps the two arrow buttons together so they move as one unit. */
+  .project-nav-controls{
+    display: flex;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .project-nav-btn{
+    all: unset;
+    cursor: pointer;
+    font-family: 'big-caslon-fb', 'Helvetica', Georgia, serif;
+    font-weight: 400;
+    font-size: 19px;
+    color: var(--ink);
+    transition: color 0.35s var(--ease);
+  }
+
+  /* Applied by JS (see "Prev / next project navigation" in <script>) when
+     you're at the first or last project in a category — hides that one
+     arrow so you can't go further, without wrapping around and without
+     crossing from Work into Photography or vice-versa. Kept in the DOM
+     (visibility, not display:none) so the title doesn't shift position
+     depending on which arrows are showing. */
+  .project-nav-btn.hidden{
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Project / series title (Work and Photography pages).
+     TO CHANGE ITS SIZE: edit the clamp() — min, fluid, max. */
+  .project-title{
+    font-family: 'big-caslon-fb', 'Helvetica', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(32px, 4vw, 60px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .project-text{
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ink);
+    text-align: left;
+  }
+
+  .project-text p{ margin-bottom: 8px; }
+  .project-text p:last-child{ margin-bottom: 0; } /* so the space under a text row equals the space above it */
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 760px){
+    .page{ padding-bottom: 60px; }
+    .site-name{
+      position: static;
+      padding: 40px 24px 0 24px;
+      font-size: clamp(40px, 13vw, 64px);
+      line-height: 0.95;
+    }
+    .site-name.compact{
+      padding: 24px 24px 0 24px;
+      font-size: clamp(20px, 7vw, 28px);
+      line-height: 1.1;
+    }
+    .nav{ position: static; padding: 20px 24px 0 24px; }
+    .nav button{ font-size: 15px; }
+    .nav button.active{ font-size: 15px; max-width: none; }
+    .project-nav-btn{ font-size: 15px; }
+    .theme-toggle, .lang-toggle{ top: auto; bottom: 24px; left: 24px; right: auto; font-size: 15px; }
+    .lang-toggle{ bottom: 54px; }
+    .layout{
+      display: block;
+      padding: 32px 24px 0 24px;
+      min-height: 0;
+    }
+    .content{
+      opacity: 1;
+      pointer-events: auto;
+      display: none;
+    }
+    .content.visible{ display: block; }
+    .list .item-title,
+    .list .item-year{ font-size: 15px; }
+    .project-title{ font-size: 30px; }
+    .project-text{ font-size: 14px; line-height: 1.5; }
+    .about-text{ font-size: 23px; line-height: 1.2; }
+    .layout.about-mode{ min-height: 0; padding-top: 24px; align-items: flex-start; }
+    .about-contact{ font-size: 14px; }
+
+    /* THE MAIN FIX: on desktop, .img-col and .text-col use pixel formulas
+       (7/12 and 3/12 of the 12-column grid) that only make sense inside
+       .layout's desktop flex row. On mobile .layout switches to
+       display:block above, but without this override these two would
+       still carry their desktop widths — which compute to just a few
+       pixels wide on a phone screen, forcing every list title to wrap
+       and squashing the project text into a sliver. This makes them
+       take the full stacked width instead. */
+    .img-col,
+    .text-col{
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+    .fx, .nav button.fx{ animation: none !important; }
+    .theme-fade, .theme-fade *{ transition: none !important; }
+  }
+
+  /* ---------- Hover preview — the big faint image on Work/Photography ----------
+     This is the one image that fades in at the center-ish of the screen
+     when you hover a title in the Work or Photography list (not shown
+     on project pages — that's the gallery instead, further down).
+     It only exists on desktop — see the "display: none" in the mobile
+     media query below.
+     Its size/position is tied to --square-size and --col. */
+  .preview{
+    position: fixed;
+    top: var(--margin);
+    right: calc(3 * var(--col) + var(--gutter));
+    width: var(--square-size);
+    height: var(--square-size);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s var(--ease);
+    z-index: 1;
+  }
+
+  /* Shown at 50% opacity while hovering (toggled by JS — see "Hover
+     preview" in <script>). Change the 0.5 to make it more/less faint. */
+  .preview.visible{
+    opacity: 1;
+  }
+
+  .preview-inner{
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: flex-start;   /* placeholder title sits top-left, like all other text */
+    justify-content: flex-start;
+    padding: 14px;
+    overflow: hidden;
+    background: #8f8f8c; /* placeholder color for list items with no data-image set */
+    font-family: 'big-caslon-fb', 'Helvetica', Georgia, serif;
+    color: rgba(255,255,255,0.85);
+    font-size: 20px;
+    letter-spacing: 0.01em;
+  }
+
+  .preview-inner img,
+  .preview-inner video{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  @media (max-width: 760px){
+    .preview{ display: none; }
+  }
+
+  /* ---------- Project page layout ----------
+     When a project is open, JS adds .project-mode to .layout: the text
+     column is hidden and the image column stretches to fill the whole
+     width to the right of your name/nav. Inside it, top to bottom:
+
+       1. .p-hero  — the first image, wide (full width, one "square" tall)
+       2. .p-info  — two columns: title (+ arrows) left, text right
+       3. .p-grid  — every other image, in a 2-column grid of squares
+
+     All three share the same 2-column grid and --grid-gap, so the right
+     text column lines up with the right column of images.
+     The images come from the project's "blocks" in projectsData (see
+     "HOW TO EDIT" in <script>): first image = hero, the rest = grid. */
+  .layout.project-mode .text-col{ display: none; }
+
+  .layout.project-mode .img-col{
+    flex: 1 1 auto;
+    width: auto;
+    container-type: inline-size; /* lets the hero use "cqw" (the column's own width) */
+  }
+
+  .gallery{
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.75s var(--ease);   /* fade OUT: same duration as the name resize */
+  }
+
+  .gallery.active{
+    opacity: 1;
+    transition: opacity 1.2s var(--ease);   /* fade IN */
+    pointer-events: auto;
+  }
+
+  /* Hero — the project title + arrows sit in a row ABOVE the wide image
+     (title on the left, arrows on the right, same height). The image is
+     as tall as one square of the grid below: (full width - gap) / 2.
+     The aspect-ratio line is just a fallback for very old browsers that
+     don't understand "cqw". */
+  .p-hero{
+    display: flex;
+    flex-direction: column;
+  }
+
+  .p-hero-img{
+    position: relative;
+    aspect-ratio: 2.06 / 1;
+  }
+
+  @supports (height: 1cqw){
+    .p-hero-img{
+      aspect-ratio: auto;
+      height: calc((100cqw - var(--grid-gap)) / 2);
+    }
+  }
+
+  .p-hero .g-cell{
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Text rows (brief, process/result). The space above and below is the
+     same: change --text-gap in :root to adjust both at once. */
+  .p-info{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--grid-gap);
+    row-gap: var(--text-gap);
+    align-items: start;
+    margin: var(--text-gap) 0;
+  }
+
+  /* Project title (left) + prev/next arrows (right) — one row above the
+     hero image. TO CHANGE THE SPACE between this row and the image,
+     edit margin-bottom. */
+  .p-title-col{
+    order: -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 20px;
+    margin-bottom: 8px;
+  }
+
+  .p-info[hidden]{ display: none; }
+
+  .p-info .project-text:empty{ display: none; }
+
+  .p-grid-a{ margin-bottom: var(--row-gap); }
+
+  .p-grid{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--grid-gap);
+    row-gap: var(--row-gap);
+  }
+
+  .p-grid .g-cell{ aspect-ratio: 1 / 1; }
+
+  .g-cell{
+    background: #8f8f8c; /* placeholder color shown until a real image is set */
+    overflow: hidden;
+  }
+
+  /* photos fade in once they've downloaded (JS adds .loaded) instead of popping in */
+  .g-cell img{
+    opacity: 0;
+    transition: opacity 0.6s var(--ease);
+  }
+  .g-cell img.loaded{ opacity: 1; }
+
+  .g-cell img,
+  .g-cell video{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  @media (max-width: 760px){
+    :root{ --grid-gap: 10px; --row-gap: 6px; --text-gap: 12px; }
+    .p-info{ grid-template-columns: 1fr; }
+
+    /* On mobile the image column sits ABOVE the text column in the page
+       flow. When no project is open its (empty) gallery would still take
+       up height and push the Work/Photography/About content down the
+       screen — so it's removed entirely until a project opens. */
+    .layout:not(.project-mode) .img-col{ display: none; }
+  }
+
+  /* ---------- PHOTOGRAPHY project pages only ----------
+     JS adds .photo-mode to #gallery when the opened project belongs to the
+     Photography list (Work projects are NOT affected). Layout:
+
+       title + arrows → Year / Type / Camera strip → big statement (only if the
+       project has a paragraph) → every photo in a 3-per-row grid, each one 3:2
+
+     TO CHANGE THE RATIO:  edit "aspect-ratio: 3 / 2" below.
+     TO CHANGE PHOTOS PER ROW: edit "repeat(3, 1fr)" in ".p-grid-a" below.
+     The type styles (strip, statement) are the Work page ones — see
+     "WORK project pages: STORY layout". */
+  .gallery{ --s-gap: clamp(56px, 8vw, 128px); }  /* shared vertical rhythm (Work + Photography) */
+
+  .gallery.photo-mode{
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  /* same typographic hierarchy as the Work pages:
+     title + arrows → small Year / Type / Camera strip → big statement (if any) → photos */
+  .gallery.photo-mode .p-hero{ display: contents; }
+  .gallery.photo-mode .p-hero-img,
+  .gallery.photo-mode #projectBriefRow,
+  .gallery.photo-mode #projectProcessRow,
+  .gallery.photo-mode #projectGridB{ display: none; }
+
+  .gallery.photo-mode .p-title-col{ grid-row: 1; }
+
+  .gallery.photo-mode .story{
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: var(--grid-gap);
+    grid-row: 2;
+    margin-top: 36px;
+  }
+
+  .gallery.photo-mode .p-grid-a{
+    grid-row: 3;
+    margin: calc(var(--s-gap) * 0.7) 0 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: var(--grid-gap);
+    row-gap: var(--row-gap);
+  }
+
+  .gallery.photo-mode .p-grid-a .g-cell{ aspect-ratio: 3 / 2; }
+
+  @media (max-width: 760px){
+    .gallery.photo-mode .p-grid-a{ grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ---------- Photography LIGHTBOX (click a photo to enlarge it) ----------
+     Only used on Photography series pages. It covers the area to the right
+     of your name / menu / dark-mode toggle (same left offset as the image
+     column), so those always stay visible and clickable.
+     TO CHANGE THE ENLARGE SPEED: edit the 0.7s in ".lb-media" (and the 700
+     in closeLightbox() in <script>, keep it a bit longer).
+     TO CHANGE THE SPACE AROUND THE PHOTO: edit LB_PAD in <script>. */
+  .lightbox{
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: calc(2 * var(--col) + var(--gutter));
+    z-index: 2;               /* under name (3), menu (3) and toggle (4) */
+    pointer-events: none;
+
+    /* HOW MUCH THE GALLERY BEHIND IS FADED while a photo is open:
+       85% = gallery still faintly visible; 100% = fully hidden;
+       70% = gallery more visible. */
+    --lb-dim: 85%;
+  }
+
+  /* the dimming layer (a separate layer so only IT fades, not the photo) */
+  .lightbox::before{
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--paper) var(--lb-dim), transparent);
+    opacity: 0;
+    transition: opacity 0.5s var(--ease);
+  }
+
+  .lightbox.open::before{ opacity: 1; }
+
+  /* CV pop-up: centered on the whole page (not just the area right of the
+     menu), and no bottom bar (Close / arrows) so the CV can be bigger.
+     It closes with a click outside, a click on it, or Esc. */
+  .lightbox.cv{ left: 0; }
+  .lightbox.cv .lb-bar{ display: none; }
+
+  .lightbox.open{ pointer-events: auto; }
+
+  .lb-media{
+    position: absolute;
+    overflow: hidden;
+    cursor: zoom-out;
+    transition: left 0.7s var(--ease), top 0.7s var(--ease),
+                width 0.7s var(--ease), height 0.7s var(--ease),
+                opacity 0.25s var(--ease);
+  }
+
+  .lb-media.no-anim{ transition: opacity 0.25s var(--ease); }
+  .lb-media.fading{ opacity: 0; }
+
+  .lb-media img,
+  .lb-media video{
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* the box changes shape while it grows, so the crop opens up smoothly */
+    display: block;
+  }
+
+  /* just the ← → arrows. JS (lbPlaceBar) puts this bar right under the photo,
+     with its right edge lined up with the photo's right edge.
+     (no counter and no Close button; close with a click outside,
+     a click on the photo, or Esc) */
+  .lb-bar{
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    font-family: 'big-caslon-fb', 'Playfair Display', Georgia, serif;
+    font-size: 19px;
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity 0.5s var(--ease);
+    pointer-events: none;       /* clicks on empty space in the bar count as "outside" */
+  }
+
+  .lightbox.open .lb-bar{ opacity: 1; transition-delay: 0.4s; } /* arrows appear once the photo has grown */
+  .lb-bar button{ pointer-events: auto; }
+
+  .lb-controls{ display: flex; gap: 12px; }
+
+  /* photos in the grid get a zoom cursor (photography pages only) */
+  .gallery.photo-mode .g-cell{ cursor: zoom-in; }
+
+  html.lb-open, html.lb-open body{ overflow: hidden; }
+  .lightbox{ touch-action: none; }   /* swipes are handled by the script, not by page scrolling */
+
+  @media (max-width: 760px){
+    .lightbox{ left: 0; z-index: 5; }
+    .lb-bar{ font-size: 15px; }
+  }
+
+  /* ---------- WORK project pages: STORY layout ----------
+     JS adds .story-mode to #gallery for every Work project (Photography keeps
+     its own grid). The page reads top to bottom like a story:
+       title + arrows → meta strip → big opening statement (the BRIEF) →
+       hero → images in a varied rhythm (full / pair / inset) with the PROCESS
+       text between them → the RESULT → "Next project".
+     Every block fades up as you scroll to it.
+     TO CHANGE THE SPACE BETWEEN SECTIONS: edit --s-gap.
+     TO CHANGE HOW BIG THE OPENING STATEMENT IS: edit .s-statement font-size. */
+  .story{ display: none; --s-gap: clamp(56px, 8vw, 128px); }
+
+  .gallery.story-mode .p-hero-img,
+  .gallery.story-mode .p-info,
+  .gallery.story-mode #projectGridA,
+  .gallery.story-mode #projectGridB{ display: none; }
+
+  .gallery.story-mode .story{
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: var(--grid-gap);
+    margin-top: 36px;
+  }
+
+  /* scroll reveal */
+  .s-item{
+    grid-column: 1 / -1;
+    margin-top: var(--s-gap);
+    opacity: 0;
+    transition: opacity 2.2s var(--ease-out);
+  }
+  .s-item.in{ opacity: 1; }
+  .s-item:first-child{ margin-top: 0; }
+
+  .s-label{ display: block; font-size: 14px; color: var(--hover-small); margin-bottom: 14px; }  /* labels (Year, Type, Brief…) in the hover red */
+
+  .s-meta{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px var(--grid-gap);
+    font-size: 19px;   /* Year / Type / Camera… (Work AND Photography) */
+    line-height: 1.4;
+  }
+  .s-meta .s-label{ margin-bottom: 4px; font-size: 15px; }
+
+  .s-statement{
+    grid-column: 1 / 10;
+    font-family: 'big-caslon-fb', 'Playfair Display', Georgia, serif;
+    font-size: clamp(21px, 2.3vw, 34px);
+    line-height: 1.16;
+    letter-spacing: -0.01em;
+    margin-top: calc(var(--s-gap) * 0.55);
+  }
+
+  .s-text{
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: var(--grid-gap);
+    align-items: start;
+  }
+  .s-text .s-label{ grid-column: 1 / 4; margin: 5px 0 0; }
+  .s-text .s-body{ grid-column: 4 / 10; font-size: 19px; line-height: 1.5; }
+
+  .s-fig{ margin-bottom: 0; }
+  .s-fig.full{ grid-column: 1 / -1; }
+  .s-fig.inset-r{ grid-column: 5 / -1; }
+  .s-fig.inset-l{ grid-column: 1 / 9; }
+  .s-fig.narrow{ grid-column: 4 / 10; }
+  .s-fig.center{ grid-column: 1 / -1; width: 60%; margin-left: auto; margin-right: auto; }  /* 60% of the width, centered — TO CHANGE: edit the 60% */
+  .s-fig.w80{ grid-column: 1 / -1; width: 80%; margin-left: auto; margin-right: auto; }  /* 80% of the width, centered */
+  .s-fig.w70{ grid-column: 1 / -1; width: 70%; margin-left: auto; margin-right: auto; }  /* 70% of the width, centered */
+  .s-pair{ display: grid; grid-template-columns: 1fr 1fr; gap: var(--grid-gap); align-items: start; }
+
+  .s-m{ background: #8f8f8c; }
+  .s-m img, .s-m video{ width: 100%; height: auto; display: block; }
+  .s-m img{ opacity: 0; transition: opacity 0.6s var(--ease); }
+  .s-m img.loaded{ opacity: 1; }
+  .s-m img:not(.loaded){ aspect-ratio: 3 / 2; }
+
+  /* Image after image: smaller gap than between text sections, so galleries
+     stay compact. TO CHANGE: edit the 0.22 (bigger = more space). */
+  /* First image right under the opening statement (Work only): less space.
+     TO CHANGE: edit the 0.3 (bigger = more space). */
+  .gallery.story-mode{ --brief-gap: calc(var(--s-gap) * 0.3); }   /* ONE value: space above AND below the opening statement (Work only) */
+  .gallery.story-mode .s-statement{ margin-top: var(--brief-gap); grid-column: 1 / -1; }   /* brief spans the full width */
+  .s-item.after-brief{ margin-top: var(--brief-gap); }
+  .s-item.tight{ margin-top: calc(var(--s-gap) * 0.22); }
+
+  .s-fig figcaption{ font-size: 14px; line-height: 1.4; margin-top: 10px; color: var(--hover-small); }
+
+  .s-quote{
+    grid-column: 3 / 11;
+    font-family: 'big-caslon-fb', 'Playfair Display', Georgia, serif;
+    font-size: clamp(24px, 2.7vw, 38px);
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  .s-next{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 20px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    cursor: pointer;
+    transition: color 0.35s var(--ease);
+  }
+  .s-next .s-label{ margin: 0; }
+  .s-next strong{
+    font-family: 'big-caslon-fb', 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(26px, 3.2vw, 46px);
+    line-height: 1.1;
+  }
+  .s-next:hover{ color: var(--hover); }
+
+  @media (max-width: 760px){
+    .s-statement, .s-quote, .s-fig.inset-r, .s-fig.inset-l, .s-fig.narrow{ grid-column: 1 / -1; }
+    .s-text{ display: block; }
+    .s-text .s-label{ margin-bottom: 10px; }
+    .s-text .s-body{ font-size: 17px; }
+    .s-pair{ grid-template-columns: 1fr; }
+    .s-fig.center, .s-fig.w80, .s-fig.w70{ width: 100%; }
+    .s-pair.two{ grid-template-columns: 1fr 1fr; }  /* automatic pairs stay side by side on mobile */
+    .s-next{ flex-direction: column; gap: 8px; }
+  }
+
+  /* ---------- Hover: color change ----------
+     On hover the text smoothly turns to --hover (set in :root, with a
+     lighter value for dark mode). Used by: the name, the nav (Work /
+     Photography / About), the dark/light toggle, the prev/next arrows
+     and the titles + years in the Work / Photography lists (the whole
+     row triggers it).
+     The clicked menu item keeps this color for as long as its page is open
+     (see ".nav button.active").
+     TO CHANGE THE COLOR: edit --hover in :root.
+     TO CHANGE THE SPEED: edit the "0.35s" in each element's transition. */
+  .site-name:hover,
+  .nav button:hover,
+  .theme-toggle:hover,
+  .lang-toggle:hover,
+  .project-nav-btn:hover,
+  .list li:hover .item-title,
+  .list li:hover .item-year{
+    color: var(--hover);
+  }
+
+  /* ---------- Fade-up reveal ----------
+     The most common "elegant" entrance on portfolio / editorial sites:
+     each item fades in while rising a few pixels into place, with a soft
+     ease-out, and items cascade one after another (a "staggered reveal").
+     It plays on page load AND on every interaction (opening Work /
+     Photography / About, opening a project, the prev/next arrows, going
+     back home).
+     Any element with the class "fx" plays it; the JS function playFade()
+     (in <script>) re-triggers it on whatever just appeared and gives each
+     item a small delay (--fx-i) so they cascade in.
+     (Opacity only: 0 → 100%, no movement.)
+     TO MAKE IT FASTER / SLOWER: change --load-duration.
+     TO CHANGE THE CASCADE: change the "70ms" below (0ms = all at once).
+     TO TURN IT OFF: delete this block.
+     (No end value on purpose — each item settles into whatever opacity
+     and position it normally has.) */
+  :root{ --load-duration: 2.2s; }
+
+  @keyframes load-in{
+    from{ opacity: 0; }
+    to{ opacity: 1; }
+  }
+
+  /* ".nav button.fx" is listed too because the menu buttons use
+     "all: unset" (which wipes animations) with a more specific selector,
+     so a plain ".fx" would lose against it. */
+  .fx,
+  .nav button.fx{
+    animation: load-in var(--load-duration) var(--ease-out) backwards;
+    animation-delay: calc(var(--fx-i, 0) * 0ms);   /* 0ms = everything appears at once */
+  }
+
+  /* ---------- Dark / light transition ----------
+     JS adds .theme-fade to <html> for a moment when you press the toggle,
+     so every color (background, text, lines) glides to the new theme
+     instead of snapping. TO CHANGE THE SPEED: edit the 0.7s (and the
+     800 in the toggle's setTimeout in <script>, keep it a bit longer). */
+  .theme-fade,
+  .theme-fade *{
+    transition: background-color 0.7s var(--ease), color 0.7s var(--ease), border-color 0.7s var(--ease) !important;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <a href="#" class="site-name fx" style="--fx-i:0" id="siteName" aria-label="Back to home">
+    <span>Guillermo</span>
+    <span>Pasagali</span>
+  </a>
+
+  <nav class="nav" id="nav" aria-label="Main">
+    <button class="fx" style="--fx-i:1" data-view="work">Work</button>
+    <button class="fx" style="--fx-i:2" data-view="photography">Photo<wbr>graphy</button>
+    <button class="fx" style="--fx-i:3" data-view="about">About</button>
+  </nav>
+
+  <button class="lang-toggle fx" style="--fx-i:4" id="langToggle" aria-label="Cambiar idioma">Es</button>
+  <button class="theme-toggle fx" style="--fx-i:5" id="themeToggle" aria-label="Toggle dark mode">Dark</button>
+
+  <div class="layout">
+    <div class="img-col">
+      <!-- Project page: hero image (title + arrows on its top right), brief,
+           first row of the grid, process + result, rest of the grid.
+           JS fills everything in (see openProject). -->
+      <div class="gallery" id="gallery">
+        <div class="p-hero">
+          <div class="p-hero-img" id="projectHero"></div>
+          <div class="p-title-col">
+            <h2 class="project-title" id="projectTitle"></h2>
+            <div class="project-nav-controls">
+              <button class="project-nav-btn" id="prevProject" aria-label="Previous project">←</button>
+              <button class="project-nav-btn" id="nextProject" aria-label="Next project">→</button>
+            </div>
+          </div>
+        </div>
+        <div class="p-info" id="projectBriefRow">
+          <div class="project-text" id="projectBrief"></div>
+          <div></div>
+        </div>
+        <div class="p-grid p-grid-a" id="projectGridA"></div>
+        <div class="p-info" id="projectProcessRow">
+          <div class="project-text" id="projectProcess"></div>
+          <div class="project-text" id="projectResult"></div>
+        </div>
+        <div class="p-grid" id="projectGridB"></div>
+        <div class="story" id="story"></div>
+      </div>
+    </div>
+
+    <div class="text-col">
+      <div class="content" id="content">
+
+        <section id="work" class="view">
+          <ul class="list">
+            <!-- Edit titles/years freely. data-image can point to a real image path
+                 once you have one — e.g. data-image="images/moeru.jpg" -->
+            <li data-project="moeru" data-image="images/moeru/moeru-bottles.jpg" data-color="#3a3a38"><span class="item-title">Moeru</span><span class="item-year">2026</span></li>
+            <li data-project="farsa" data-image="images/farsa/foto-farsa2.jpeg" data-color="#8f8f8c"><span class="item-title">Farsa y licencia de la reina castiza</span><span class="item-year">2026</span></li>
+            <li data-project="kaigang" data-image="images/kaigang/kaigangcard.jpg" data-color="#6e6e6b"><span class="item-title">Kai Gang</span><span class="item-year">2025</span></li>
+            <li data-project="jms" data-image="images/jms/moeru-texture.jpg" data-color="#c56b6b"><span class="item-title">José María Sicilia</span><span class="item-year">2024</span></li>
+            <li data-project="snapbrand" data-image="images/snapbrand/foto-snap1.jpeg" data-color="#5b5f8a"><span class="item-title">Snapbrand</span><span class="item-year">2024</span></li>
+            <li data-project="stolen" data-image="images/stolenlight/portadas/foto-portada.jpg" data-color="#4a5d47"><span class="item-title">Stolen light</span><span class="item-year">2024</span></li>
+          </ul>
+        </section>
+
+        <section id="photography" class="view">
+          <ul class="list">
+            <li data-project="london" data-image="images/photography/london/london-foto18.jpg" data-color="#7a7a76"><span class="item-title">London</span><span class="item-year">Nov-2026</span></li>
+            <li data-project="zorraquin" data-image="images/photography/zorraquin/foto-zorra10.jpeg" data-color="#7a7a76"><span class="item-title">Zorraquin</span><span class="item-year">May-2026</span></li>
+            <li data-project="vietnam" data-image="images/photography/vietnam/foto-vietnam9.jpeg" data-color="#7a7a76"><span class="item-title">Vietnam</span><span class="item-year">Jan-2026</span></li>
+            <li data-project="beijing" data-image="images/photography/beijing/beijing-foto20.jpg" data-color="#7a7a76"><span class="item-title">Beijing</span><span class="item-year">Nov-2025</span></li>
+            <li data-project="japan" data-image="images/photography/japonoct/foto-japon12.jpeg" data-color="#7a7a76"><span class="item-title">Japan</span><span class="item-year">Oct-2025</span></li>
+            <li data-project="japan2" data-image="images/photography/japan-aug/japan-foto13.jpg" data-color="#7a7a76"><span class="item-title">Japan</span><span class="item-year">Aug-2025</span></li>
+          </ul>
+        </section>
+
+        <section id="about" class="view">
+         <div class="about-view">
+          <div class="about-text">
+            <p>Fourth-year graphic design student at the Universidad Francisco de Vitoria, based in Madrid.
+Approaching design as a problem to be solved, translating ideas into visual systems through narrative and form. Focused on editorial and digital design.
+</p>
+          </div>
+          <div class="about-contact">
+            <a href="mailto:guillermopasagali@gmail.com">guillermopasagali@gmail.com</a>
+          </div>
+          <!-- CV link: opens the CV in the same pop-up as the photography photos.
+               Light-mode CV and dark-mode CV files are set in <script> (search "CV_LIGHT"). -->
+          <div class="about-contact about-cv">
+            <a href="images/cv/CV_2026.png" id="cvLink">CV</a>
+          </div>
+         </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="lb-bar">
+      <div class="lb-controls">
+        <button class="project-nav-btn" id="lbPrev" aria-label="Previous photo">←</button>
+        <button class="project-nav-btn" id="lbNext" aria-label="Next photo">→</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview" id="preview">
+    <div class="preview-inner" id="previewInner"></div>
+  </div>
+
+</div>
+
+<script>
+  const siteName = document.getElementById('siteName');
+
+  // ---------- Dark / light mode ----------
+  // How it works: setTheme() puts data-theme="dark" (or "light") on the
+  // <html> tag. All the color variables in <style> :root and
+  // html[data-theme="dark"] react to that automatically — nothing else
+  // in the JS needs to know about colors.
+  const themeToggle = document.getElementById('themeToggle');
+  const langToggle = document.getElementById('langToggle');
+
+  // ---------- Language (En / Es) ----------
+  // The button above Dark / Light switches the whole site between English
+  // and Spanish. English is the default; the choice is remembered.
+  // TO EDIT A SPANISH TEXT: change it in TEXTS.es (menu / labels), ABOUT_ES
+  // (the About paragraph) or ES_PROJECTS (type + brief / process / result of
+  // each project — same ids as projectsData). Project titles and photo
+  // names are the same in both languages.
+  const TEXTS = {
+  "en": {
+    "work": "Work",
+    "photography": "Photo<wbr>graphy",
+    "about": "About",
+    "dark": "Dark",
+    "light": "Light",
+    "year": "Year",
+    "discipline": "Discipline",
+    "camera": "Camera",
+    "brief": "Brief",
+    "next": "Next project",
+    "ariaTheme": "Toggle dark mode",
+    "ariaLang": "Cambiar idioma",
+    "ariaHome": "Back to home",
+    "ariaPrev": "Previous project",
+    "ariaNext": "Next project",
+    "ariaLbPrev": "Previous photo",
+    "ariaLbNext": "Next photo"
+  },
+  "es": {
+    "work": "Trabajos",
+    "photography": "Foto<wbr>grafía",
+    "about": "Sobre mí",
+    "dark": "Oscuro",
+    "light": "Claro",
+    "year": "Año",
+    "discipline": "Disciplina",
+    "camera": "Cámara",
+    "brief": "Encargo",
+    "next": "Siguiente proyecto",
+    "ariaTheme": "Cambiar modo oscuro",
+    "ariaLang": "Change language",
+    "ariaHome": "Volver al inicio",
+    "ariaPrev": "Proyecto anterior",
+    "ariaNext": "Proyecto siguiente",
+    "ariaLbPrev": "Foto anterior",
+    "ariaLbNext": "Foto siguiente"
+  }
+};
+  const ABOUT_ES = "Estudiante de cuarto curso de Diseño Gráfico en la Universidad Francisco de Vitoria, con sede en Madrid.\nEntiendo el diseño como un problema por resolver, traduciendo ideas en sistemas visuales a través de la narrativa y la forma. Centrado en el diseño editorial y digital.\n";
+  const ES_PROJECTS = {
+  "moeru": {
+    "type": "Branding, diseño de logotipo, diseño de packaging",
+    "paragraphs": [
+      "<strong>ENCARGO</strong> <br>Crear una marca de fragancias premium para un público de la Generación Z, incluyendo su identidad visual, el frasco de perfume y el packaging.</br>",
+      "<strong>PROCESO</strong> <br>El concepto se basa en el Yakisugi, una técnica japonesa que utiliza el fuego para transformar la madera. Esto se convirtió en la base de Moeru: la destrucción como forma de creación. La idea se tradujo en la identidad, el frasco y el packaging.</br>",
+      "<strong>RESULTADO</strong> <br>La identidad, los frascos y el packaging traducen el concepto de la destrucción como creación en un universo de fragancias unificado. Las tres fragancias, 270°, 500° y 1000°, representan distintas etapas de la carbonización de la madera, reflejadas en el aspecto y la materialidad de los frascos. El relieve, el bajorrelieve y la pirografía llevan el concepto al packaging, haciendo de la transformación del material parte del lenguaje visual.</br>"
+    ]
+  },
+  "farsa": {
+    "type": "Diseño de cartel",
+    "paragraphs": [
+      "<strong>ENCARGO</strong> <br>Crear un cartel adaptable a distintos formatos, incluidas pantallas digitales, lonas impresas y folletos, siguiendo el sistema de diseño del Teatro Español y permitiendo libertad creativa en el tratamiento de la imagen y la tipografía.</br>",
+      "<strong>PROCESO</strong> <br>El diseño aplica el sistema visual del Teatro Español a un cartel de una producción teatral, utilizando la tipografía y la imagen para establecer una composición distintiva sin perder la coherencia con la identidad de la institución.</br>",
+      "<strong>RESULTADO</strong> <br>El diseño final adapta el cartel a soportes exteriores de gran formato, integrándolo en el entorno urbano de Madrid y manteniendo la coherencia visual entre los distintos formatos.</br>"
+    ]
+  },
+  "kaigang": {
+    "type": "Branding, identidad visual",
+    "paragraphs": [
+      "<strong>ENCARGO</strong> <br>Desarrollar una identidad visual para un restaurante chino especializado en cocina de Sichuan. La identidad debía incorporar el rojo y el verde, colores asociados a la suerte en la región. El logotipo tenía que combinar el carácter chino 中 (que significa «medio» o «centro») con un panda.</br>",
+      "<strong>PROCESO</strong><br> El proceso creativo se centró en encontrar un equilibrio entre la identidad cultural de Sichuan y un lenguaje visual contemporáneo. Los dos elementos clave del encargo —el carácter 中 y el panda— se convirtieron en la base de la identidad, explorando distintas formas de combinarlos en un símbolo sencillo y reconocible. La paleta de color se mantuvo deliberadamente centrada en el rojo y el verde, usándolos como elementos visuales principales en toda la identidad. Después se desarrollaron la tipografía, los elementos gráficos y las aplicaciones en torno al logotipo para crear un sistema coherente que conecta el restaurante con sus orígenes sichuaneses y le da un carácter distintivo y moderno.</br>",
+      "<strong>RESULTADO</strong><br> La identidad final une al panda y al carácter 中 en un logotipo distintivo y reconocible, creando una conexión directa entre los orígenes chinos del restaurante y su personalidad visual. La combinación de rojo y verde establece un sistema de color sólido y consistente, mientras que la tipografía y los elementos gráficos de apoyo extienden la identidad a distintas aplicaciones. El resultado es una identidad visual coherente y contemporánea que mantiene un vínculo claro con la cultura de Sichuan y da al restaurante un carácter memorable y cercano.</br>"
+    ]
+  },
+  "jms": {
+    "type": "Diseño de cartel, identidad visual",
+    "paragraphs": [
+      "<strong>ENCARGO</strong> <br>Crear un cartel para una exposición en una pequeña galería independiente de Madrid. El cartel debía transmitir la identidad y la atmósfera de la exposición y funcionar como una comunicación visual eficaz dentro de un formato físico limitado.</br>",
+      "<strong>PROCESO</strong> <br>Visité la galería Prats Nogueras Blanchard, estudié al artista y las obras seleccionadas y recopilé referencias visuales que pudieran resultar útiles más adelante. Después dediqué un tiempo a encontrar algo que pudiera representar la exposición y al artista, y lo utilicé como símbolo para la colección de carteles. Luego utilicé la espiral de Fibonacci como retícula para colocar los elementos del cartel y definir los tamaños de la tipografía.</br>",
+      "<strong>RESULTADO</strong> <br>El proyecto dio como resultado un sistema visual claro con un logotipo principal, la flor, tomada de una de las obras del artista en la exposición. Este símbolo se traslada a todos los elementos visuales del proyecto, incluidos el libreto, el merchandising y los propios carteles. El fondo blanco refleja la identidad de la galería y pone el énfasis en cómo se colocan los elementos en el cartel.</br>"
+    ]
+  },
+  "snapbrand": {
+    "type": "Diseño de logotipo",
+    "paragraphs": [
+      "<strong>ENCARGO</strong> <br>Diseñar un logotipo para Snapbrand, una plataforma web dedicada a generar ideas de nombres de dominio y comprobar su disponibilidad.</br>",
+      "<strong>PROCESO</strong> <br>El nombre se dividió visualmente por la mitad para crear un tratamiento gráfico distintivo, trasladando la idea de un «snap» (chasquido) al propio logotipo tipográfico.</br>",
+      "<strong>RESULTADO</strong> <br>El logotipo final convierte el nombre en un elemento visual reconocible, conectando el nombre de la marca con el concepto de chasquear mediante una sencilla intervención tipográfica. <a href=\"https://snapbrand.app\">snapbrand.app</a></br>"
+    ]
+  },
+  "stolen": {
+    "type": "Fotolibro, diseño editorial",
+    "paragraphs": [
+      "<strong>ENCARGO</strong> <br>Diseñar un fotolibro que reúne fotografías analógicas tomadas en Nueva York, Londres y Lisboa entre diciembre de 2024 y marzo de 2025.</br>",
+      "<strong>PROCESO</strong> <br>El diseño da prioridad a la fotografía, con un sistema tipográfico mínimo y tres estructuras de retícula adaptadas a la calidad de las imágenes. La ITC Avant Garde Gothic y una tipografía contenida mantienen el foco en las fotografías.</br>",
+      "<strong>RESULTADO</strong> <br>El fotolibro final reúne las fotografías en un sistema editorial cohesionado, con una espiral de Fibonacci para la portada y una maquetación flexible que permite que cada imagen sea la protagonista.</br>"
+    ]
+  },
+  "vietnam": {
+    "type": "Fotografía de calle"
+  },
+  "zorraquin": {
+    "type": "Fotografía de calle"
+  },
+  "london": {
+    "type": "Fotografía de calle"
+  },
+  "beijing": {
+    "type": "Fotografía de calle"
+  },
+  "japan": {
+    "type": "Fotografía de calle"
+  },
+  "japan2": {
+    "type": "Fotografía de calle"
+  }
+};
+  const ES_MONTHS = { Jan:'Ene', Apr:'Abr', Aug:'Ago', Dec:'Dic' };   // the other months are written the same
+
+  let lang = 'en';
+  try { const l = localStorage.getItem('lang'); if (l === 'es' || l === 'en') lang = l; } catch (e) {}
+  function t(key){ return (TEXTS[lang] && TEXTS[lang][key]) || TEXTS.en[key] || key; }
+
+  // Returns the project with its Spanish type / texts when Spanish is on.
+  function tr(project, id){
+    const es = lang === 'es' && ES_PROJECTS[id];
+    return es ? Object.assign({}, project, es) : project;
+  }
+
+
+  function setTheme(mode){
+    document.documentElement.setAttribute('data-theme', mode);
+    themeToggle.textContent = mode === 'dark' ? t('light') : t('dark');
+    try { localStorage.setItem('theme', mode); } catch (e) {} // remember choice for next visit
+    try { lbRefreshTheme(); } catch (e) {}  // if the CV pop-up is open, swap to the matching CV
+  }
+
+  // On first load: use whatever the visitor picked last time, or fall
+  // back to their operating system's light/dark setting.
+  (function initTheme(){
+    let saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) {}
+    if (saved === 'dark' || saved === 'light') {
+      setTheme(saved);
+    } else {
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(prefersDark ? 'dark' : 'light');
+    }
+  })();
+
+  themeToggle.addEventListener('click', () => {
+    const root = document.documentElement;
+    const current = root.getAttribute('data-theme');
+    root.classList.add('theme-fade');                 // colors glide instead of snapping
+    setTheme(current === 'dark' ? 'light' : 'dark');
+    setTimeout(() => root.classList.remove('theme-fade'), 800);
+  });
+
+  // ---------- Page switching ----------
+  // The whole site is really one HTML page. "content" is the box that
+  // holds all four possible pages (#work, #photography, #about,
+  // #project) as <section class="view"> — only one gets the "active"
+  // class (and therefore shows) at a time. openView() and goHome() are
+  // what flip that switch.
+  const content = document.getElementById('content');
+  const navButtons = document.querySelectorAll('.nav button');
+  const views = document.querySelectorAll('.view');
+  const gallery = document.getElementById('gallery');
+  const layoutEl = document.querySelector('.layout');
+  const projectHero = document.getElementById('projectHero');
+  const projectGridA = document.getElementById('projectGridA');
+  const projectGridB = document.getElementById('projectGridB');
+  const projectBrief = document.getElementById('projectBrief');
+  const projectProcess = document.getElementById('projectProcess');
+  const projectResult = document.getElementById('projectResult');
+  const projectBriefRow = document.getElementById('projectBriefRow');
+  const projectProcessRow = document.getElementById('projectProcessRow');
+  const projectTitle = document.getElementById('projectTitle');
+
+  // Fade-up helper: restarts the reveal on a list of elements, one after
+  // another (see "Fade-up reveal" in the CSS). Called on every interaction.
+  function playFade(nodes){
+    const list = Array.from(nodes).filter(Boolean);
+    list.forEach((el, i) => {
+      el.classList.remove('fx');
+      el.style.setProperty('--fx-i', Math.min(i, 10));
+    });
+    void document.body.offsetWidth; // forces the browser to notice the reset
+    list.forEach(el => el.classList.add('fx'));
+  }
+
+  // The items on an open project page, top to bottom.
+  function projectItems(){
+    if (gallery.classList.contains('story-mode')) return [document.querySelector('.p-title-col')]; // the story blocks reveal on scroll
+    return [
+      projectHero.firstElementChild,
+      document.querySelector('.p-title-col'),
+      ...projectBriefRow.querySelectorAll('p'),
+      ...projectGridA.children,
+      ...projectProcessRow.querySelectorAll('p'),
+      ...projectGridB.children
+    ].filter(Boolean); // the hero is empty on photography pages
+  }
+
+  // goHome() fades the page out over ~0.6s. If the layout switched away from
+  // About at the same moment, the text would reflow into the narrow column
+  // while still visible (the "distorted" About text). So the layout change is
+  // delayed until the fade has finished; any other navigation cancels it.
+  let homeTimer = null;
+
+  // Called when Work / Photography / About is clicked in the nav.
+  function openView(name){
+    clearTimeout(homeTimer);
+    closeLightbox(true);                    // lightbox (if open) closes instantly
+    const fromProject = layoutEl.classList.contains('project-mode');
+    siteName.classList.add('compact');      // shrink the big landing name
+    navButtons.forEach(b => b.classList.toggle('active', b.dataset.view === name)); // mark the current nav item
+    history.replaceState(null, '', '#' + name); // updates the URL, e.g. yoursite.com/#work
+
+    const show = () => {
+      content.classList.add('visible');       // fade the text column in
+      gallery.classList.remove('active');     // make sure no project gallery is showing
+      layoutEl.classList.remove('project-mode'); // bring the text column back
+      layoutEl.classList.toggle('about-mode', name === 'about'); // About is centered in the page
+      document.documentElement.classList.remove('scrollable'); // lock page scroll (list/about don't need it)
+      views.forEach(v => v.classList.toggle('active', v.id === name)); // show only the matching <section>
+      playFade(document.querySelectorAll('#' + name + ' li, #' + name + ' p, #' + name + ' .about-contact')); // fade the page's items in
+    };
+
+    if (fromProject){
+      // coming from a project page: only fade it out first, and change the layout
+      // after the fade-out has finished, so the project never shrinks while it fades
+      gallery.classList.remove('active');
+      homeTimer = setTimeout(show, 800);
+    } else {
+      show();
+    }
+  }
+
+  // Called by clicking your name — returns to the big landing screen.
+  function goHome(){
+    closeLightbox(true);
+    siteName.classList.remove('compact');
+    content.classList.remove('visible');
+    gallery.classList.remove('active');
+    clearTimeout(homeTimer);
+    // layout changes wait until the fade-out has finished, so nothing shrinks or jumps while fading
+    homeTimer = setTimeout(() => {
+      layoutEl.classList.remove('about-mode');
+      layoutEl.classList.remove('project-mode');
+      document.documentElement.classList.remove('scrollable');
+    }, 800);
+    navButtons.forEach(b => b.classList.remove('active'));
+    playFade(navButtons);
+    history.replaceState(null, '', '#');
+  }
+
+  navButtons.forEach(btn => {
+    btn.addEventListener('click', () => openView(btn.dataset.view));
+  });
+
+  siteName.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (siteName.classList.contains('compact')) goHome(); // big landing name does nothing
+  });
+
+  // Deep-link / refresh support — the URL hash always says where you are
+  // (#work, #photography, #about, or a project id like #moeru), so on
+  // load we reopen that exact screen instead of the landing page.
+  // The scroll position inside a project page is remembered too.
+  // (Runs at the very end of the script, see "Restore the screen" below.)
+  const VIEW_IDS = ['work', 'photography', 'about'];
+
+  function scrollKey(id){ return 'scroll:' + id; }
+
+  window.addEventListener('pagehide', () => {
+    const id = window.location.hash.replace('#', '');
+    if (id && projectsData[id]) {
+      try { sessionStorage.setItem(scrollKey(id), String(window.scrollY)); } catch (e) {}
+    }
+  });
+
+  // ---------- Images AND videos ----------
+  // Any path ending in .mp4 / .webm / .mov / .m4v / .ogv is shown as a
+  // looping, muted, auto-playing video; anything else is a normal <img>.
+  // So you can mix them freely, in data-image (hover preview) and in
+  // the "images" arrays of projectsData:
+  //   images: ['images/foto.jpg', 'videos/animacion.mp4']
+  const VIDEO_RE = /\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i;
+  function isVideo(src){ return VIDEO_RE.test(src || ''); }
+
+  // eager = false  →  the file is only downloaded when it's about to scroll
+  // into view (used for photos further down a page). Default is eager.
+  function mediaHTML(src, alt, eager){
+    const lazy = eager === false;
+    return isVideo(src)
+      ? `<video src="${src}" autoplay loop muted playsinline preload="${lazy ? 'metadata' : 'auto'}" disablepictureinpicture></video>`
+      : `<img src="${src}" alt="${alt || ''}" decoding="async"${lazy ? ' loading="lazy"' : ''} onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">`;
+  }
+
+  // Some browsers ignore autoplay on videos inserted via innerHTML unless
+  // muted is set as a property and play() is called explicitly.
+  function activateVideos(container){
+    container.querySelectorAll('img').forEach(i => { if (i.complete) i.classList.add('loaded'); });
+    container.querySelectorAll('video').forEach(v => {
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
+    });
+  }
+
+  // ---------- Hover preview (on the Work/Photography index) ----------
+  // Reads data-image and data-color straight off each <li> in the lists
+  // (in <body>). If data-image is filled in, it shows that image; if
+  // it's left empty (""), it falls back to the flat data-color instead.
+  // TO SET A LIST ITEM'S HOVER IMAGE: find its <li> in <body> and fill in
+  //   data-image="images/your-file.jpg"
+  const preview = document.getElementById('preview');
+  const previewInner = document.getElementById('previewInner');
+
+  // Only attach hover behavior on devices that actually support hovering
+  // (a mouse/trackpad). On touch devices, an element with a mouseenter
+  // listener can need a first tap just to "trigger" the hover state and
+  // a second tap to register as a real click — skipping this entirely
+  // on mobile means a project always opens on the first tap.
+  const supportsHover = window.matchMedia('(hover: hover)').matches;
+
+  if (supportsHover) {
+    document.querySelectorAll('.list li').forEach(item => {
+      item.addEventListener('mouseenter', () => {
+        if (gallery.classList.contains('active')) return; // don't show on project pages
+        const imgSrc = item.getAttribute('data-image');
+        const color = item.getAttribute('data-color') || '#8f8f8c';
+        const title = item.querySelector('.item-title')?.textContent || '';
+
+        if (imgSrc) {
+          previewInner.style.background = 'none';
+          previewInner.innerHTML = mediaHTML(imgSrc, title);
+          activateVideos(previewInner);
+        } else {
+          previewInner.style.background = color;
+          previewInner.innerHTML = `<span>${title}</span>`;
+        }
+
+        preview.classList.add('visible');
+      });
+
+      item.addEventListener('mouseleave', () => {
+        preview.classList.remove('visible');
+      });
+    });
+  }
+
+  // ---------- Project detail pages ----------
+  // HOW TO EDIT:
+  // - title / paragraphs: just type your own text below. paragraphs go in
+  //   order: 1st = brief (under the main image), 2nd = process, 3rd = result
+  //   (process + result sit side by side below the grid's first row).
+  // - images: put your image files in a folder next to this file (e.g. "images/"),
+  //   then list their paths in the "images" array for each block.
+  //   Leave an empty string "" for any slot you don't have a photo for yet —
+  //   it'll show as a placeholder color block until you fill it in.
+  // - blocks: the project's images, in order. The FIRST image becomes the
+  //   wide hero at the top; all the others fill a 2-column grid of squares
+  //   below the title/text. Add or remove blocks freely. (The "type" of
+  //   each block no longer matters — only the order of the images.)
+  const projectsData = {
+    moeru: {
+      title: 'Moeru',
+      type: 'Branding, logo design, packaging design',   // shown in the strip under the title — edit freely
+      paragraphs: [
+        '<strong>BRIEF</strong> <br>Create a premium fragrance brand for a Generation Z audience, including its visual identity, perfume bottle, and packaging.</br>',
+        '<strong>PROCESS</strong> <br>The concept is based on Yakisugi, a Japanese technique that uses fire to transform wood. This became the foundation of Moeru: destruction as a form of creation. The idea was translated across the identity, bottle, and packaging.</br>',
+        '<strong>RESULT</strong> <br>The identity, bottles, and packaging translate the concept of destruction as creation into a unified fragrance universe. The three fragrances, 270°, 500°, and 1000°, represent different stages of wood carbonization, reflected in the bottles’ appearance and materiality. Embossing, debossing, and pyrography extend the concept into the packaging, making material transformation part of the visual language.</br>'
+      ],
+      blocks: [
+        { type: 'single', size: 'full', images: ['images/moeru/foto-moeru2.jpg'] },
+        { type: 'single', size: 'full', images: ['images/moeru/moeru-bottles.jpg'] },
+        { type: 'single', size: 'full', images: ['images/moeru/nuevas/pack_triple.jpeg'] },
+        { type: 'single', size: 'full', images: ['images/moeru/foto-cartel1.jpeg'] },
+        { type: 'single', size: 'full', images: ['images/moeru/foto-cartel2.jpeg'] },
+        { type: 'single', size: 'wide', images: ['images/moeru/foto-cartel3.jpeg'] },
+        { type: 'pair', images: ['images/moeru/nuevas/foto-libro4.jpeg', 'images/moeru/nuevas/foto-libro2.jpeg'] },
+        { type: 'pair', images: ['images/moeru/nuevas/foto-libro3.jpeg', 'images/moeru/nuevas/foto-libro1.jpeg'] },
+        { type: 'single', size: 'center', images: ['images/moeru/jms-poster-street.jpg'] }
+      ]
+    },
+    farsa: {
+      title: 'Farsa y licencia de la reina castiza',
+      type: 'Poster design',   // shown in the strip under the title — edit freely
+      paragraphs: ['<strong>BRIEF</strong> <br>Create a poster adaptable to different formats, including digital screens, printed banners, and leaflets, following the Teatro Español’s design system while allowing creative freedom in image treatment and typography.</br>',
+        '<strong>PROCESS</strong> <br>The design applies the Teatro Español’s visual system to a theatrical production poster, using typography and imagery to establish a distinctive composition while maintaining consistency with the institution’s identity.</br>',
+        '<strong>RESULT</strong> <br>The final design adapts the poster to large scale outdoor displays, integrating it into Madrid’s urban environment while maintaining visual coherence across different formats.</br>'],
+      blocks: [
+        { type: 'single', size: 'full', images: ['images/farsa/foto-farsa2.jpeg'] },
+        { type: 'single', size: 'w80', images: ['images/farsa/foto-farsa3.jpeg'] },
+        { type: 'single', size: 'w70', images: ['images/farsa/foto-farsa.jpeg'] },
+        { type: 'single', size: 'w70', images: ['images/farsa/foto-farsa4.jpeg'] },
+      ]
+    },
+    kaigang: {
+      title: 'Kai Gang',
+      type: 'Branding, visual identity',   // shown in the strip under the title — edit freely
+      paragraphs: ['<strong>BRIEF</strong> <br>Develop a visual identity for a Chinese restaurant specialising in Sichuan cuisine. The identity should incorporate red and green, colours associated with luck in the region. The logo must combine the Chinese character 中 (meaning “middle” or “centre”) with a panda.</br>',
+        '<strong>PROCESS</strong><br> The creative process focused on finding a balance between Sichuans cultural identity and a contemporary visual language. The two key elements of the brief — the character 中 and the panda — became the foundation of the identity, exploring different ways of combining them into a simple and recognisable symbol. The colour palette was kept intentionally focused on red and green, using them as the main visual elements throughout the identity. Typography, graphic elements and applications were then developed around the logo to create a cohesive system that connects the restaurant with its Sichuan origins while giving it a distinctive and modern character.</br>',
+'<strong>RESULT</strong><br> The final identity brings together the panda and the character 中 into a distinctive and recognisable logo, creating a direct connection between the restaurants Chinese origins and its visual personality. The combination of red and green establishes a strong and consistent colour system, while the supporting typography and graphic elements extend the identity across different applications. The result is a coherent and contemporary visual identity that maintains a clear connection to Sichuan culture while giving the restaurant a memorable and approachable character.</br>'
+      ],
+      blocks: [
+        { type: 'single', size: 'full', images: ['images/kaigang/foto-kaigang1.jpeg'] },
+        { type: 'single', size: 'full', images: ['images/kaigang/kaiganglogos.jpg'] },
+        { type: 'single', size: 'full', images: ['images/kaigang/kaigangmockups.jpeg'] },
+        { type: 'single', size: 'full', images: ['images/kaigang/kaigangcolors.jpg'] },
+        { type: 'single', size: 'full', images: ['images/kaigang/kaigangtype.jpg'] },
+      ]
+    },
+    jms: {
+      title: 'José María Sicilia',
+      type: 'Poster design, visual identity',   // shown in the strip under the title — edit freely
+      paragraphs: [
+        '<strong>BRIEF</strong> <br>Create a poster for an exhibition in a small independent gallery in Madrid. The poster had to convey the exhibition\'s identity and atmosphere while serving as an effective visual communication within a limited physical format.</br>',
+        '<strong>PROCESS</strong> <br>I visited the gallery Prats Nogueras Blanchard, studied the artist and the selected works, and collected visual cues that could be useful in the future. Then I spent some time figuring out something that could represent the exhibition and the artist and used that as a symbol for the collection of posters. Then I used Fibonacci\'s spiral and used that as a grid to help me place the elements of the poster and for the type sizes.</br>',
+        '<strong>RESULT</strong> <br>The project resulted in a clear visual system with a main logo, the flower, which was taken from one of the artist\'s pieces in the exhibition. This symbol translates to all of the visual elements of the project, including the booklet, the merchandising, and the posters themselves. The white background is used to reflect the gallery\'s identity and place emphasis on how the elements are placed on the poster.</br>'
+      ],
+      blocks: [
+        { type: 'single', size: 'full', images: ['images/jms/foto-jms1.jpeg'] },
+        { type: 'single', size: 'full', images: ['images/jms/jms-grid.jpg'] },
+        { type: 'single', size: 'wide', images: ['images/jms/nuevo/jms-cartel1.jpg'] },
+        { type: 'pair', images: ['images/jms/nuevo/jms-cartel2.jpg', 'images/jms/nuevo/jms-cartel4.jpg'] },
+        { type: 'single', size: 'wide', images: ['images/jms/nuevo/jms-cartel3.jpg'] },
+        { type: 'single', size: 'full', images: ['images/jms/nuevo/jms-libro1.jpg'] },
+        { type: 'single', size: 'full', images: ['images/jms/nuevo/jms-libro2.jpg'] },
+        { type: 'single', size: 'full', images: ['images/jms/nuevo/jms-libro3.jpg'] },
+        { type: 'single', size: 'full', images: ['images/jms/nuevo/jms-libro4.jpg'] },
+        { type: 'single', size: 'full', images: ['images/jms/nuevo/jms-producto1.jpg'] },
+        { type: 'single', size: 'full', images: ['images/jms/nuevo/jms-producto2.jpg'] },
+        { type: 'single', size: 'full', images: ['images/jms/nuevo/jms-producto3.jpg'] }
+      ]
+    },
+    snapbrand: {
+      title: 'Snapbrand',
+      type: 'Logo design',   // shown in the strip under the title — edit freely
+      paragraphs: ['<strong>BRIEF</strong> <br>Design a logo for Snapbrand, a web platform focused on generating domain name ideas and checking their availability.</br>',
+        
+        '<strong>PROCESS</strong> <br>The name was visually split in half to create a distinctive graphic treatment, translating the idea of a snap into the wordmark itself.</br>',
+
+        '<strong>RESULT</strong> <br>The final logo turns the name into a recognizable visual element, connecting the brand’s name with the concept of snapping through a simple typographic intervention. <a href="https://snapbrand.app">snapbrand.app</a></br>'],
+      blocks: [
+        { type: 'single', size: 'full', images: ['images/snapbrand/video-snap1.mp4'] },
+        { type: 'single', size: 'full', images: ['images/snapbrand/foto-snap4.png'] },
+        { type: 'pair', images: ['images/snapbrand/foto-snap1.jpeg', 'images/snapbrand/foto-snap2.jpeg'] },
+        { type: 'single', size: 'wide', images: ['images/snapbrand/video-snap2.mp4'] },
+      ]
+    },
+    stolen: {
+      title: 'Stolen light',
+      type: 'Photobook, editorial design',   // shown in the strip under the title — edit freely
+      paragraphs: [
+        '<strong>BRIEF</strong> <br>Design a photobook showcasing analog photographs taken in New York, London, and Lisbon between December 2024 and March 2025.</br>',
+
+        '<strong>PROCESS</strong> <br>The design prioritizes photography, using a minimal typographic system and three grid structures adapted to image quality. ITC Avant Garde Gothic and restrained typography keep the focus on the photographs.</br>',
+
+        '<strong>RESULT</strong> <br>The final photobook brings the photographs together in a cohesive editorial system, using a Fibonacci spiral for the cover and a flexible layout that lets each image take center stage.</br>'],
+      blocks: [
+        { type: 'single', size: 'full', images: ['images/stolenlight/portadas/foto-portada.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/nyc/foto-nyc1.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/nyc/foto-nyc2.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/nyc/foto-nyc3.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/nyc/foto-nyc4.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/nyc/foto-nyc5.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/nyc/foto-nyc6.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/nyc/foto-nyc7.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/london/foto-london1.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/london/foto-london2.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/london/foto-london3.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/london/foto-london4.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/london/foto-london5.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/london/foto-london6.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/london/foto-london7.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/lisbon/foto-lisbon1.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/lisbon/foto-lisbon2.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/lisbon/foto-lisbon3.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/lisbon/foto-lisbon4.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/lisbon/foto-lisbon5.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/lisbon/foto-lisbon6.jpg'] },
+        { type: 'single', size: 'full', images: ['images/stolenlight/lisbon/foto-lisbon7.jpg'] },
+      ]
+    },
+    vietnam: {
+      title: 'Vietnam',
+      type: 'Street photography',   // shown in the strip under the title — edit freely
+      meta: { Camera: 'Leica D-Lux 4' },
+      paragraphs: [],   // add a sentence here and it shows as a big statement under the strip
+
+      blocks: [
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam1.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam2.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam3.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam4.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam5.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam6.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam7.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam8.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam9.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam10.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam11.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam12.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam13.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam14.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam15.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam16.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam17.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam18.jpeg'] },
+        { type: 'single', images: ['images/photography/vietnam/foto-vietnam19.jpeg'] },
+      
+
+      ]
+    },
+    japan: {
+      title: 'Japan',
+      type: 'Street photography',   // shown in the strip under the title — edit freely
+      meta: { Camera: 'Leica D-Lux 4' },
+      paragraphs: [],   // add a sentence here and it shows as a big statement under the strip
+
+      blocks: [
+        { type: 'single', images: ['images/photography/japonoct/foto-japon1.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon2.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon3.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon4.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon5.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon6.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon7.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon8.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon9.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon10.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon11.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon12.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon13.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon14.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon15.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon16.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon17.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon18.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon19.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon20.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon21.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon22.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon23.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon24.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon25.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon26.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon27.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon28.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon29.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon30.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon31.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon32.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon33.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon34.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon35.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon36.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon37.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon38.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon39.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon40.jpeg'] },
+        { type: 'single', images: ['images/photography/japonoct/foto-japon41.jpeg'] },
+
+      ]
+    },
+    zorraquin: {
+      title: 'Zorraquin',
+      type: 'Street photography',   // shown in the strip under the title — edit freely
+      meta: { Camera: 'Leica D-Lux 4' },
+      paragraphs: [],   // add a sentence here and it shows as a big statement under the strip
+
+      blocks: [
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra1.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra2.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra3.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra4.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra5.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra6.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra7.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra8.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra9.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra10.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra11.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra12.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra13.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra14.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra15.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra16.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra17.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra18.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra19.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra20.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra21.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra22.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra23.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra24.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra25.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra26.jpeg'] },
+        { type: 'single', images: ['images/photography/zorraquin/foto-zorra27.jpeg'] },
+
+      ]
+    }
+    ,
+    // ====== LONDON — cambia title, type, Camera y las rutas de las fotos ======
+    london: {
+      title: 'London',
+      type: 'Street photography',   // aparece bajo el título
+      meta: { Camera: 'Leica D-Lux 4' },
+      paragraphs: [],   // opcional: una frase aquí aparece como texto grande
+
+      blocks: [
+        { type: 'single', images: ['images/photography/london/london-foto1.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto2.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto3.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto4.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto5.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto6.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto7.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto8.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto9.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto10.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto11.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto12.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto13.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto14.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto15.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto16.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto17.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto18.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto19.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto20.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto21.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto22.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto23.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto24.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto25.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto26.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto27.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto28.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto29.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto30.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto31.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto32.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto33.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto34.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto35.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto36.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto37.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto38.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto39.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto40.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto41.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto42.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto43.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto44.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto45.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto46.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto47.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto48.jpg'] },
+        { type: 'single', images: ['images/photography/london/london-foto49.jpg'] },
+      ]
+    }
+    ,
+    // ====== BEIJING — cambia title, type, Camera y las rutas de las fotos ======
+    beijing: {
+      title: 'Beijing',
+      type: 'Street photography',   // aparece bajo el título
+      meta: { Camera: 'Leica D-Lux 4' },
+      paragraphs: [],   // opcional: una frase aquí aparece como texto grande
+
+      blocks: [
+        { type: 'single', images: ['images/photography/beijing/beijing-foto1.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto2.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto3.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto4.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto5.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto6.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto7.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto8.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto9.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto10.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto11.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto12.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto13.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto14.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto15.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto16.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto17.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto18.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto19.jpg'] },
+        
+        { type: 'single', images: ['images/photography/beijing/beijing-foto21.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto22.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto23.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto24.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto25.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto26.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto27.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto28.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto29.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto30.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto31.jpg'] },
+        { type: 'single', images: ['images/photography/beijing/beijing-foto32.jpg'] },
+        
+      ]
+    }
+    ,
+    // ====== JAPAN — cambia title, type, Camera y las rutas de las fotos ======
+    japan2: {
+      title: 'Japan',
+      type: 'Street photography',   // aparece bajo el título
+      meta: { Camera: 'Leica D-Lux 4' },
+      paragraphs: [],   // opcional: una frase aquí aparece como texto grande
+
+      blocks: [
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto1.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto2.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto3.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto4.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto5.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto6.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto7.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto8.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto9.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto10.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto11.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto12.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto13.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto14.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto15.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto16.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto17.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto18.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto19.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto20.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto21.jpg'] },
+        { type: 'single', images: ['images/photography/japan-aug/japan-foto22.jpg'] },
+
+      ]
+    }
+  };
+
+  // Builds one image (or video) cell (see mediaHTML below). If imgPath is empty, falls back
+  // to a flat placeholder color instead — this is what you see before
+  // you've added a real photo to a project.
+  function cell(imgPath, color, eager){
+    return imgPath
+      ? `<div class="g-cell">${mediaHTML(imgPath, '', eager)}</div>`
+      : `<div class="g-cell" style="background:${color}"></div>`;
+  }
+
+  // Turns one project's "blocks" array (from projectsData below) into
+  // the project page's images — this runs every time a project opens.
+  // All images from all blocks are flattened into one list: the first
+  // goes in the wide hero (#projectHero), the rest in the grid (#projectGridA/B).
+  // ---------- WORK project pages: story layout ----------
+  // Builds the page from the project's data. Nothing extra is REQUIRED —
+  // it works from the existing paragraphs + blocks — but you can add:
+  //   type: 'Poster design'                                  (shown as "Discipline" next to the Year)
+  //   meta: { Client:'...', Role:'...', Tools:'...' }       (more items for the strip; Year comes from the list)
+  //   blocks: { type:'single', images:['a.jpg'], size:'full'|'inset-r'|'inset-l'|'narrow', caption:'...' }
+  //           { type:'pair', images:['a.jpg','b.jpg'] }       two side by side
+  //           { type:'quote', text:'...' }                    big pull quote between images
+  // Images without a size (or with size:'full') are laid out automatically — see "Automatic image layout" below.
+  // Photography pages use the same strip + statement (renderStory(…, true)), then the photo grid.
+  const storyEl = document.getElementById('story');
+  let storyObserver = null;
+
+  // "<strong>BRIEF</strong> <br>text</br>" → { label:'BRIEF', body:'text' }
+  function storyText(html){
+    const t = document.createElement('div');
+    t.innerHTML = html || '';
+    const st = t.querySelector('strong');
+    const label = st ? st.textContent.trim() : '';
+    if (st) st.remove();
+    t.querySelectorAll('br').forEach(b => b.remove());
+    return { label: label.charAt(0) + label.slice(1).toLowerCase(), body: t.innerHTML.trim() };
+  }
+
+  function storyMedia(img, eager){
+    const o = typeof img === 'string' ? { src: img } : img;
+    return `<div class="s-m">${mediaHTML(o.src, '', eager)}</div>`;
+  }
+
+  // ---------- Automatic image layout ----------
+  // Every single image WITHOUT a caption and with no size (or size:'full') is
+  // placed automatically, looking at its real proportions:
+  //   • the first image            → wide hero
+  //   • two similar images in a row → side by side (a pair)
+  //   • a lone portrait             → half width, centered ('narrow')
+  //   • anything else               → full width
+  // After two pairs in a row, a wide image gets full width for rhythm.
+  // TO FORCE FULL WIDTH on one image use size:'wide'. 'inset-r', 'inset-l',
+  // 'narrow', 'center' (60% wide, centered), caption, or type:'pair' are always respected as written.
+  // TO CHANGE HOW SIMILAR TWO IMAGES MUST BE TO PAIR: edit PAIR_TOLERANCE.
+  const PAIR_TOLERANCE = 0.25;   // 0.25 = proportions may differ by up to 25%
+  const ratioCache = {};         // src → width / height, once measured
+
+  function measureRatio(src){
+    if (isVideo(src) || src in ratioCache) return Promise.resolve();
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => { if (im.naturalHeight) ratioCache[src] = im.naturalWidth / im.naturalHeight; res(); };
+      im.onerror = () => res();
+      im.src = src;
+    });
+  }
+  const ratioOf = src => ratioCache[src] || 1.5;   // unknown (video / not loaded) → treat as landscape
+
+  function layoutUnits(blocks){
+    const units = [];
+    let run = [];
+    let pairsInRow = 0;
+    const similar = (a, b) => Math.abs(a - b) / Math.max(a, b) <= PAIR_TOLERANCE;
+
+    const flush = () => {
+      for (let i = 0; i < run.length; i++){
+        const src = run[i], r = ratioOf(src);
+        const nx = run[i + 1], rn = nx ? ratioOf(nx) : 0;
+        const isHero = !units.some(u => u.kind === 'fig') && i === 0;
+        if (isHero){ units.push({ kind: 'fig', size: 'full', imgs: [src] }); pairsInRow = 0; continue; }
+        const canPair = nx && similar(r, rn) && !(pairsInRow >= 2 && r >= 1.3);
+        if (canPair){ units.push({ kind: 'fig', size: 'pair', two: true, imgs: [src, nx] }); i++; pairsInRow++; continue; }
+        pairsInRow = 0;
+        units.push({ kind: 'fig', size: r < 0.85 ? 'narrow' : 'full', imgs: [src] });
+      }
+      run = [];
+    };
+
+    blocks.forEach(b => {
+      if (b.type === 'quote'){ flush(); units.push({ kind: 'quote', text: b.text }); pairsInRow = 0; return; }
+      const imgs = b.images || [];
+      if (!imgs.length) return;
+      const auto = imgs.length === 1 && !b.caption && (!b.size || b.size === 'full');
+      if (auto){ run.push(imgs[0]); return; }
+      flush();
+      const size = b.size === 'wide' ? 'full' : (b.size || (imgs.length > 1 ? 'pair' : 'full'));
+      units.push({ kind: 'fig', size, imgs, caption: b.caption, two: size === 'pair' && imgs.length === 2 });
+      pairsInRow = 0;
+    });
+    flush();
+    return units;
+  }
+
+  let storyRev = 0;
+
+  function renderStory(project, id, only){   // only = true → just the strip + text (Photography)
+    const rev = ++storyRev;
+    const parts = [];
+    const add = (cls, html) => parts.push(`<div class="s-item ${cls}">${html}</div>`);
+    const brief = storyText(project.paragraphs[0]);
+    const process = storyText(project.paragraphs[1]);
+    const result = storyText(project.paragraphs[2]);
+    const text = t => t.body ? `<div class="s-text"><span class="s-label">${t.label}</span><div class="s-body">${t.body}</div></div>` : '';
+
+    // 1) meta strip
+    const yearEl = document.querySelector(`.list li[data-project="${id}"] .item-year`);
+    const meta = Object.assign({ Year: yearEl ? yearEl.textContent.trim() : '', Discipline: project.type || '' }, project.meta || {});
+    const metaLabel = { Year: t('year'), Discipline: t('discipline'), Camera: t('camera') };
+    if (only) delete meta.Discipline;   // Photography: no "Discipline" in the strip (only Year / Camera)
+    const metaHTML = Object.entries(meta).filter(([, v]) => v)
+      .map(([k, v]) => `<div><span class="s-label">${metaLabel[k] || k}</span>${v}</div>`).join('');
+    if (metaHTML) add('s-meta', metaHTML);
+
+    // 2) opening statement
+    const lab = brief.label || (only ? '' : t('brief'));
+    if (brief.body) add('s-statement', (lab ? `<span class="s-label">${lab}</span>` : '') + brief.body);
+
+    // fade each block up as it scrolls into view
+    if (storyObserver) storyObserver.disconnect();
+    storyObserver = ('IntersectionObserver' in window)
+      ? new IntersectionObserver(es => es.forEach(e => {
+          if (e.isIntersecting){ e.target.classList.add('in'); storyObserver.unobserve(e.target); }
+        }), { rootMargin: '0px 0px -8% 0px' })
+      : null;
+    const reveal = els => els.forEach(el => storyObserver ? storyObserver.observe(el) : el.classList.add('in'));
+
+    storyEl.innerHTML = parts.join('');
+    reveal(storyEl.querySelectorAll('.s-item'));
+    if (only) return;
+
+    // 3) images — laid out once their proportions are known (max ~4 s wait,
+    //    so a slow image never blocks the page), with the process text after
+    //    the 2nd unit, then the result and the next project.
+    const blocks = project.blocks || [];
+    const srcs = blocks.flatMap(b => b.images || []);
+    const ready = Promise.race([
+      Promise.all(srcs.map(measureRatio)),
+      new Promise(res => setTimeout(res, 4000))
+    ]);
+    ready.then(() => {
+      if (rev !== storyRev) return;   // another project was opened meanwhile
+      const out = [];
+      const addOut = (cls, html) => out.push(`<div class="s-item ${cls}">${html}</div>`);
+      let units = 0, processDone = !process.body, prevWasFig = false;
+
+      layoutUnits(blocks).forEach(u => {
+        if (u.kind === 'quote'){ addOut('s-quote', u.text); prevWasFig = false; return; }
+        const eager = units < 3;
+        const media = u.imgs.map(g => storyMedia(g, eager)).join('');
+        const cap = u.caption ? `<figcaption>${u.caption}</figcaption>` : '';
+        const tight = prevWasFig ? ' tight' : '';
+        const afterBrief = units === 0 && brief.body ? ' after-brief' : '';
+        addOut('s-fig ' + (u.size === 'pair' ? 'full' : u.size) + tight + afterBrief,
+               u.size === 'pair' ? `<div class="s-pair${u.two ? ' two' : ''}">${media}</div>${cap}` : media + cap);
+        prevWasFig = true;
+        units++;
+        if (!processDone && units === 2){ addOut('', text(process)); processDone = true; prevWasFig = false; }
+      });
+      if (!processDone) addOut('', text(process));
+
+      // 4) result + next project
+      if (result.body) addOut('', text(result));
+      const nxt = workOrder[(currentProjectIndex + 1) % workOrder.length];
+      if (workOrder.length > 1 && nxt && projectsData[nxt.id]){
+        addOut('s-next', `<span class="s-label">${t('next')}</span><strong>${projectsData[nxt.id].title}</strong>`);
+      }
+
+      const tmp = document.createElement('div');
+      tmp.innerHTML = out.join('');
+      const els = [...tmp.children];
+      els.forEach(el => storyEl.appendChild(el));
+      const next = storyEl.querySelector('.s-next');
+      if (next) next.addEventListener('click', () => openProject(nxt.id, nxt.color));
+      activateVideos(storyEl);
+      reveal(els);
+    });
+  }
+
+  function renderGallery(project, color, isPhoto, id){
+    const imgs = project.blocks.flatMap(block => block.images || []);
+    if (isPhoto) {
+      // Photography: no hero — every photo goes in the 4-per-row, 3:2 grid
+      projectHero.innerHTML = '';
+      projectGridA.innerHTML = imgs.map((src, i) => cell(src, color, i < 6)).join(''); // first 2 rows now, rest lazy
+      projectGridB.innerHTML = '';
+      activateVideos(projectGridA);
+      renderStory(project, id, true);   // Year / Type / Camera strip + optional big text
+      return;
+    }
+    projectHero.innerHTML = '';
+    projectGridA.innerHTML = '';
+    projectGridB.innerHTML = '';
+    renderStory(project, id);   // Work projects use the story layout
+    return;
+    const [first, ...rest] = imgs;
+    projectHero.innerHTML = cell(first, color);
+    // grid: first row (2 images) sits above process/result, the rest below
+    projectGridA.innerHTML = rest.slice(0, 2).map(src => cell(src, color)).join('');
+    projectGridB.innerHTML = rest.slice(2).map(src => cell(src, color, false)).join('');
+    [projectHero, projectGridA, projectGridB].forEach(activateVideos);
+  }
+
+  // ---------- Prev / next project navigation ----------
+  // Two separate orders — Work and Photography — built straight from
+  // the <li data-project="..."> elements inside each list, in the
+  // order they appear in <body>. That means: TO REORDER THE ARROWS'
+  // SEQUENCE, just reorder the <li> elements in the HTML — nothing
+  // here needs to change.
+  const workOrder = Array.from(document.querySelectorAll('#work .list li[data-project]')).map(item => ({
+    id: item.getAttribute('data-project'),
+    color: item.getAttribute('data-color')
+  }));
+  const photoOrder = Array.from(document.querySelectorAll('#photography .list li[data-project]')).map(item => ({
+    id: item.getAttribute('data-project'),
+    color: item.getAttribute('data-color')
+  }));
+
+  let currentProjectIndex = -1;   // where we are within currentProjectOrder
+  let currentProjectOrder = null; // either workOrder or photoOrder, whichever we're browsing
+
+  const prevProjectBtn = document.getElementById('prevProject');
+  const nextProjectBtn = document.getElementById('nextProject');
+
+  // Hides the ← arrow at the very first project, and the → arrow at
+  // the very last, in whichever category we're currently in.
+  function updateProjectNavButtons(){
+    if (!currentProjectOrder) return;
+    prevProjectBtn.classList.toggle('hidden', currentProjectIndex <= 0);
+    nextProjectBtn.classList.toggle('hidden', currentProjectIndex >= currentProjectOrder.length - 1);
+  }
+
+  function goToProjectByOffset(offset){
+    if (!currentProjectOrder) return;
+    const next = currentProjectIndex + offset;
+    if (next < 0 || next >= currentProjectOrder.length) return; // do nothing past either end
+    const target = currentProjectOrder[next];
+    openProject(target.id, target.color);
+  }
+
+  prevProjectBtn.addEventListener('click', () => goToProjectByOffset(-1));
+  nextProjectBtn.addEventListener('click', () => goToProjectByOffset(1));
+
+  // The main function that opens any project's page — called by
+  // clicking a list item, or by the prev/next arrows above.
+  function openProject(id, color){
+    const base = projectsData[id];
+    if (!base) return;
+    const project = tr(base, id);   // Spanish texts when Spanish is on
+    clearTimeout(homeTimer);
+
+    // figure out which category this project belongs to, for the arrows
+    currentProjectOrder = workOrder.some(p => p.id === id) ? workOrder : photoOrder;
+    currentProjectIndex = currentProjectOrder.findIndex(p => p.id === id);
+    updateProjectNavButtons();
+
+    projectTitle.textContent = project.title;
+    // paragraphs: [0] = brief (under the hero), [1] = process, [2] = result
+    const para = i => project.paragraphs[i] ? `<p>${project.paragraphs[i]}</p>` : '';
+    projectBrief.innerHTML = para(0);
+    projectProcess.innerHTML = para(1);
+    projectResult.innerHTML = para(2);
+    projectBriefRow.hidden = !para(0);
+    projectProcessRow.hidden = !(para(1) || para(2));
+
+    siteName.classList.add('compact');
+    content.classList.add('visible');
+    views.forEach(v => v.classList.remove('active')); // project pages live in the gallery, not in the text column
+    layoutEl.classList.remove('about-mode');
+    layoutEl.classList.add('project-mode');           // hide the text column, widen the image column
+
+    const isPhoto = currentProjectOrder === photoOrder;
+    gallery.classList.toggle('photo-mode', isPhoto); // photography pages use their own layout
+    gallery.classList.toggle('story-mode', !isPhoto); // Work pages use the story layout
+    renderGallery(project, color || '#8f8f8c', isPhoto, id);
+    preview.classList.remove('visible');
+    gallery.classList.add('active');
+    document.documentElement.classList.add('scrollable'); // unlock scroll — project pages can be long
+    window.scrollTo(0, 0);
+
+    // reveal the project's items, top to bottom
+    playFade(projectItems());
+
+    history.replaceState(null, '', '#' + id);
+  }
+
+  document.querySelectorAll('.list li').forEach(item => {
+    item.addEventListener('click', () => {
+      const id = item.getAttribute('data-project');
+      const color = item.getAttribute('data-color');
+      if (id) openProject(id, color);
+    });
+  });
+
+  // ---------- Photography lightbox ----------
+  // Click a photo on a Photography series page: it grows from its place in
+  // the grid to fill the area right of your name/menu. ← → (buttons or
+  // keyboard) move through the series, Esc / Close / click the photo goes
+  // back — the photo shrinks into its slot again.
+  const lb = document.getElementById('lightbox');
+  const lbPrev = document.getElementById('lbPrev');
+  const lbNext = document.getElementById('lbNext');
+  // Space between the big photo and the edge of the pop-up area (px, desktop). Equal on all
+  // four sides = photo centered in the gallery. Bigger numbers = smaller photo and
+  // more of the faded gallery showing around it. (The bottom one also holds the arrows.)
+  const LB_PAD = { top: 64, right: 64, bottom: 64, left: 64 };
+  const LB_PAD_CV = { top: 28, right: 28, bottom: 28, left: 28 };   // space around the CV (smaller = bigger CV)
+  let lbCells = [], lbIndex = -1, lbEl = null, lbBusy = false;
+
+  function lbMediaOf(cell){ return cell.querySelector('img, video'); }
+
+  // The file shown for an item: normally the grid photo's own file; the CV
+  // link provides its own (_lbSrc), which depends on light / dark mode.
+  function lbSrcOf(cell){
+    return cell._lbSrc ? cell._lbSrc() : lbMediaOf(cell).getAttribute('src');
+  }
+
+  // Where the big photo sits (relative to the lightbox), fitted without cropping.
+  function lbTarget(media){
+    const o = lb.getBoundingClientRect();
+    const mobile = window.innerWidth <= 760;
+    const isCV = lb.classList.contains('cv');
+    const pad = isCV ? LB_PAD_CV : (mobile ? { top: 24, right: 24, bottom: 64, left: 24 } : LB_PAD);
+    // Horizontal area = the visible photo grid itself (not the whole pop-up, which
+    // reaches the screen edge past the grid's right margin), so the photo is
+    // centered in the gallery with equal space left and right.
+    let bl = 0, bw = o.width;
+    if (!isCV && gallery.classList.contains('photo-mode')){
+      const g = projectGridA.getBoundingClientRect();
+      bl = g.left - o.left;
+      bw = g.width;
+    }
+    const aw = bw - pad.left - pad.right;
+    const ah = o.height - pad.top - pad.bottom;
+    const nw = media.naturalWidth || media.videoWidth || 3;
+    const nh = media.naturalHeight || media.videoHeight || 2;
+    const r = nw / nh;
+    let w = aw, h = w / r;
+    if (h > ah){ h = ah; w = h * r; }
+    return { left: bl + pad.left + (aw - w) / 2, top: pad.top + (ah - h) / 2, width: w, height: h };
+  }
+
+  // The grid cell's current position (relative to the lightbox).
+  function lbThumb(cell){
+    const o = lb.getBoundingClientRect();
+    const t = cell.getBoundingClientRect();
+    return { left: t.left - o.left, top: t.top - o.top, width: t.width, height: t.height };
+  }
+
+  function lbSet(r){
+    lbEl.style.left = r.left + 'px';
+    lbEl.style.top = r.top + 'px';
+    lbEl.style.width = r.width + 'px';
+    lbEl.style.height = r.height + 'px';
+  }
+
+  // Puts the arrows just under the photo, right edges lined up.
+  function lbPlaceBar(r){
+    const bar = lb.querySelector('.lb-bar');
+    bar.style.left = r.left + 'px';
+    bar.style.width = r.width + 'px';
+    bar.style.top = (r.top + r.height + 14) + 'px';
+  }
+
+  // Sizes/places the big photo AND its arrows.
+  function lbFit(media){
+    const r = lbTarget(media);
+    lbSet(r);
+    lbPlaceBar(r);
+  }
+
+  // The lightbox's own copy knows the real photo size; the grid thumbnail
+  // may not have downloaded yet (lazy loading), so prefer the lightbox copy.
+  function lbBest(cell){
+    const own = lbEl && lbEl.querySelector('img, video');
+    return (own && (own.naturalWidth || own.videoWidth)) ? own : (lbMediaOf(cell) || (cell._probe && cell._probe()));
+  }
+
+  function lbFill(cell){
+    lbEl.innerHTML = mediaHTML(lbSrcOf(cell), '');
+    activateVideos(lbEl);
+    const own = lbEl.querySelector('img');
+    if (own && !own.complete){
+      own.addEventListener('load', () => {            // re-fit once the real size is known
+        if (lbEl && lbEl.contains(own)) lbFit(own);
+      });
+    }
+  }
+
+  function lbUpdateUI(){
+    lbPrev.classList.toggle('hidden', lbIndex <= 0);
+    lbNext.classList.toggle('hidden', lbIndex >= lbCells.length - 1);
+    // download the neighbouring photos in advance so → / ← feel instant
+    [lbIndex + 1, lbIndex - 1, lbIndex + 2].forEach(k => {
+      if (lbCells[k]) preloadImg(lbSrcOf(lbCells[k]));
+    });
+  }
+
+  // cells = list of elements to browse (defaults to the photos of the open series)
+  function openLightbox(index, cells){
+    lbCells = cells || Array.from(projectGridA.querySelectorAll('.g-cell')).filter(c => lbMediaOf(c));
+    if (!lbCells[index]) return;
+    lbIndex = index;
+    const cell = lbCells[index];
+    lb.classList.toggle('cv', !!cell._lbSrc);   // the CV gets the centered, bar-less layout
+
+    lbEl = document.createElement('div');
+    lbEl.className = 'lb-media no-anim';
+    lbFill(cell);
+    lb.appendChild(lbEl);
+    lbSet(lbThumb(cell));                 // start exactly on top of the thumbnail
+
+    document.documentElement.classList.add('lb-open');
+    lb.classList.add('open');
+    lb.setAttribute('aria-hidden', 'false');
+    lbUpdateUI();
+
+    void lbEl.offsetWidth;                // commit the start position…
+    lbEl.classList.remove('no-anim');     // …then animate to the big one
+    lbFit(lbBest(cell));
+    lbEl.addEventListener('click', () => closeLightbox());   // click the photo
+  }
+
+  // click anywhere OUTSIDE the photo and the buttons → back to the gallery
+  lb.addEventListener('click', (e) => {
+    if (e.target.closest('.lb-media, .lb-bar button')) return;
+    closeLightbox();
+  });
+
+  function lbGo(delta){
+    const next = lbIndex + delta;
+    if (lbBusy || !lbEl || next < 0 || next >= lbCells.length) return;
+    lbBusy = true;
+    lbEl.classList.add('fading');         // fade the current photo out
+    setTimeout(() => {
+      lbIndex = next;
+      const cell = lbCells[lbIndex];
+      lbEl.classList.add('no-anim');
+      lbFill(cell);
+      lbFit(lbBest(cell));
+      lbUpdateUI();
+      void lbEl.offsetWidth;
+      lbEl.classList.remove('fading');    // fade the next one in
+      lbBusy = false;
+    }, 250);
+  }
+
+  // instant = true skips the shrink animation (used when you click the menu).
+  function closeLightbox(instant){
+    if (!lbEl) return;
+    const el = lbEl, cell = lbCells[lbIndex];
+    lbEl = null;
+    lb.classList.remove('open');
+    lb.setAttribute('aria-hidden', 'true');
+    const done = () => {
+      el.remove();
+      lb.classList.remove('cv');
+      document.documentElement.classList.remove('lb-open');
+    };
+    if (instant || !cell){ done(); return; }
+    // shrink back into the photo's slot
+    lbEl = el;
+    lbSet(lbThumb(cell));
+    lbEl = null;
+    setTimeout(done, 700);
+  }
+
+  projectGridA.addEventListener('click', (e) => {
+    if (!gallery.classList.contains('photo-mode')) return; // Photography pages only
+    const cell = e.target.closest('.g-cell');
+    if (!cell || !lbMediaOf(cell)) return;
+    const cells = Array.from(projectGridA.querySelectorAll('.g-cell')).filter(c => lbMediaOf(c));
+    openLightbox(cells.indexOf(cell));
+  });
+
+  lbPrev.addEventListener('click', (e) => { e.stopPropagation(); lbGo(-1); });
+  lbNext.addEventListener('click', (e) => { e.stopPropagation(); lbGo(1); });
+
+  document.addEventListener('keydown', (e) => {
+    if (!lbEl) return;
+    if (e.key === 'Escape') closeLightbox();
+    else if (e.key === 'ArrowLeft') lbGo(-1);
+    else if (e.key === 'ArrowRight') lbGo(1);
+  });
+
+  // Swipe on touch screens: in ANY direction. Left or up → next photo,
+  // right or down → previous photo. (A short tap still closes the photo.)
+  // TO CHANGE HOW FAR YOU MUST SWIPE: edit SWIPE_MIN (pixels).
+  const SWIPE_MIN = 40;
+  let swipeX = 0, swipeY = 0, swipeOn = false;
+
+  lb.addEventListener('touchstart', (e) => {
+    swipeOn = !!lbEl && e.touches.length === 1;
+    if (swipeOn){ swipeX = e.touches[0].clientX; swipeY = e.touches[0].clientY; }
+  }, { passive: true });
+
+  lb.addEventListener('touchend', (e) => {
+    if (!swipeOn) return;
+    swipeOn = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_MIN) return;   // just a tap
+    const d = Math.abs(dx) >= Math.abs(dy) ? dx : dy;               // the main direction of the swipe
+    lbGo(d < 0 ? 1 : -1);
+  }, { passive: true });
+
+  lb.addEventListener('touchcancel', () => { swipeOn = false; }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    if (!lbEl) return;
+    lbEl.classList.add('no-anim');
+    lbFit(lbBest(lbCells[lbIndex]));
+  });
+
+  // ---------- CV pop-up (About page) ----------
+  // The "CV" link under your email opens the CV in the same pop-up as the
+  // photography photos: it grows out of the link and shrinks back into it.
+  // It shows the light CV in light mode and the dark CV in dark mode (and
+  // swaps if you flip the toggle while it's open).
+  // TO CHANGE THE FILES: edit these two paths.
+  const CV_LIGHT = 'images/cv/CV_2026_V1_b.png';
+  const CV_DARK  = 'images/cv/CV_2026_V1.png';
+  const cvLink = document.getElementById('cvLink');
+  const cvProbes = {};                                   // preloaded copies, so the real size is known
+  [CV_LIGHT, CV_DARK].forEach(src => { const i = new Image(); i.src = src; cvProbes[src] = i; });
+
+  function cvSrc(){
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? CV_DARK : CV_LIGHT;
+  }
+  cvLink._lbSrc = cvSrc;
+  cvLink._probe = () => cvProbes[cvSrc()];
+
+  cvLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    openLightbox(0, [cvLink]);
+  });
+
+  // called by setTheme(): if the CV is open, show the other version
+  function lbRefreshTheme(){
+    const cell = lbEl && lbCells[lbIndex];
+    if (!cell || !cell._lbSrc) return;
+    lbFill(cell);
+    lbFit(lbBest(cell));
+  }
+
+  // ---------- Speed: preloading ----------
+  // Starts downloading photos BEFORE they're needed, so pages feel instant:
+  //  - hovering (or touching) a project in the list downloads its first
+  //    photos, so by the time you click they're already there
+  //  - a moment after the site loads, the hover-preview images are fetched
+  //    quietly in the background
+  const preloaded = new Set();
+  function preloadImg(src){
+    if (!src || isVideo(src) || preloaded.has(src)) return;
+    preloaded.add(src);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  }
+  function preloadProject(id, count){
+    const project = projectsData[id];
+    if (!project) return;
+    project.blocks.flatMap(b => b.images || []).slice(0, count || 8).forEach(preloadImg);
+  }
+  document.querySelectorAll('.list li[data-project]').forEach(li => {
+    ['mouseenter', 'touchstart', 'focusin'].forEach(ev =>
+      li.addEventListener(ev, () => preloadProject(li.dataset.project), { passive: true }));
+  });
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.querySelectorAll('.list li[data-image]').forEach(li => preloadImg(li.getAttribute('data-image')));
+    }, 1000);
+  });
+
+  // ---------- Restore the screen on load / refresh ----------
+  // Reads the URL hash and reopens whatever screen it names. Runs here,
+  // after everything above is defined (projects and nav order need it).
+  (function restoreScreen(){
+    const hash = window.location.hash.replace('#', '');
+    if (!hash) return;
+
+    if (VIEW_IDS.includes(hash)) {
+      openView(hash);
+    } else if (projectsData[hash]) {
+      const li = document.querySelector('.list li[data-project="' + hash + '"]');
+      openProject(hash, li ? li.getAttribute('data-color') : null);
+      // keep the menu item of this project's category highlighted (Work / Photography)
+      const section = currentProjectOrder === photoOrder ? 'photography' : 'work';
+      navButtons.forEach(b => b.classList.toggle('active', b.dataset.view === section));
+      let y = 0;
+      try { y = parseFloat(sessionStorage.getItem(scrollKey(hash))) || 0; } catch (e) {}
+      if (y > 0) window.scrollTo(0, y);
+    }
+  })();
+
+  // ---------- Apply the chosen language to everything on screen ----------
+  function applyLang(){
+    document.documentElement.lang = lang;
+    langToggle.textContent = lang === 'en' ? 'Es' : 'En';   // shows the language you switch TO (like Dark / Light)
+    langToggle.setAttribute('aria-label', t('ariaLang'));
+    themeToggle.setAttribute('aria-label', t('ariaTheme'));
+    siteName.setAttribute('aria-label', t('ariaHome'));
+    document.getElementById('prevProject').setAttribute('aria-label', t('ariaPrev'));
+    document.getElementById('nextProject').setAttribute('aria-label', t('ariaNext'));
+    document.getElementById('lbPrev').setAttribute('aria-label', t('ariaLbPrev'));
+    document.getElementById('lbNext').setAttribute('aria-label', t('ariaLbNext'));
+    setTheme(document.documentElement.getAttribute('data-theme') || 'light');   // refreshes the Dark / Light text
+
+    // menu
+    navButtons.forEach(b => { b.innerHTML = t(b.dataset.view); });
+
+    // About paragraph (the English original is remembered the first time)
+    const aboutP = document.querySelector('#about .about-text p');
+    if (aboutP){
+      if (!aboutP.dataset.en) aboutP.dataset.en = aboutP.innerHTML;
+      aboutP.innerHTML = lang === 'es' ? ABOUT_ES : aboutP.dataset.en;
+    }
+
+    // list dates (Jan-2026 → Ene-2026, etc.)
+    document.querySelectorAll('.list .item-year').forEach(el => {
+      if (!el.dataset.en) el.dataset.en = el.textContent.trim();
+      el.textContent = lang === 'es'
+        ? el.dataset.en.replace(/^[A-Za-z]{3}/, m => ES_MONTHS[m] || m)
+        : el.dataset.en;
+    });
+
+    // if a project page is open, rebuild it in the new language
+    if (gallery.classList.contains('active') && currentProjectOrder && currentProjectIndex >= 0){
+      const cur = currentProjectOrder[currentProjectIndex];
+      openProject(cur.id, cur.color);
+    }
+  }
+
+  langToggle.addEventListener('click', () => {
+    lang = lang === 'en' ? 'es' : 'en';
+    try { localStorage.setItem('lang', lang); } catch (e) {}
+    applyLang();
+  });
+
+  applyLang();   // on load: switches the page if Spanish was saved last time
+</script>
+
+</body>
+</html>
